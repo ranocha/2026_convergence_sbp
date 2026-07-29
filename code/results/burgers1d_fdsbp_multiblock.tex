@@ -1,0 +1,16 @@
+\begin{table}[!htb]
+  \centering
+  \caption{Burgers 1D, EC flux differencing, multi-block FD-SBP operators of interior orders 4 and 6, refined in the number of blocks at fixed nodes per block ($L^2$ error and EOC).}
+  \label{tab:burgers-fdsbp-multiblock}
+  \begin{tabular}{cccccc}
+    \toprule
+    $h$ & $N_e$ & \multicolumn{2}{c}{$\text{interior order 4}$} & \multicolumn{2}{c}{$\text{interior order 6}$} \\
+     &  & $L^2$ & EOC & $L^2$ & EOC \\
+    \midrule
+    1.250e-01 & 8 & 1.655e-05 & --- & 1.924e-07 & --- \\
+    6.250e-02 & 16 & 1.633e-06 & 3.34 & 6.539e-09 & 4.88 \\
+    3.125e-02 & 32 & 2.031e-07 & 3.01 & 4.020e-10 & 4.02 \\
+    1.562e-02 & 64 & 2.567e-08 & 2.98 & 2.211e-11 & 4.18 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

@@ -1,0 +1,16 @@
+\begin{table}[!htb]
+  \centering
+  \caption{Burgers 1D, EC flux differencing, CGSEM operators of degrees $k = 1, 2, 3, 4$ ($L^2$ error and EOC).}
+  \label{tab:burgers-cgsem}
+  \begin{tabular}{cccccccccc}
+    \toprule
+    $h$ & $N_e$ & \multicolumn{2}{c}{$k=1$} & \multicolumn{2}{c}{$k=2$} & \multicolumn{2}{c}{$k=3$} & \multicolumn{2}{c}{$k=4$} \\
+     &  & $L^2$ & EOC & $L^2$ & EOC & $L^2$ & EOC & $L^2$ & EOC \\
+    \midrule
+    1.250e-01 & 8 & 2.994e-01 & --- & 1.080e-02 & --- & 5.118e-04 & --- & 3.484e-05 & --- \\
+    6.250e-02 & 16 & 8.866e-02 & 1.76 & 3.852e-03 & 1.49 & 2.638e-05 & 4.28 & 2.935e-06 & 3.57 \\
+    3.125e-02 & 32 & 2.432e-02 & 1.87 & 1.034e-03 & 1.90 & 1.300e-06 & 4.34 & 5.415e-08 & 5.76 \\
+    1.562e-02 & 64 & 6.147e-03 & 1.98 & 2.562e-04 & 2.01 & 8.484e-08 & 3.94 & 1.639e-09 & 5.05 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

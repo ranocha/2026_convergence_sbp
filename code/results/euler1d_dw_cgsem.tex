@@ -1,0 +1,16 @@
+\begin{table}[!htb]
+  \centering
+  \caption{Euler 1D density wave, EC flux differencing, CGSEM operators of degrees $k = 1, 2, 3, 4$ (density-component $L^2$ error and EOC).}
+  \label{tab:euler1d-dw-cgsem}
+  \begin{tabular}{cccccccccc}
+    \toprule
+    $h$ & $N_e$ & \multicolumn{2}{c}{$k=1$} & \multicolumn{2}{c}{$k=2$} & \multicolumn{2}{c}{$k=3$} & \multicolumn{2}{c}{$k=4$} \\
+     &  & $L^2$ & EOC & $L^2$ & EOC & $L^2$ & EOC & $L^2$ & EOC \\
+    \midrule
+    2.500e-01 & 8 & 3.208e-02 & --- & 9.909e-03 & --- & 1.234e-03 & --- & 1.109e-04 & --- \\
+    1.250e-01 & 16 & 8.852e-03 & 1.86 & 2.693e-03 & 1.88 & 8.351e-05 & 3.89 & 6.312e-06 & 4.14 \\
+    6.250e-02 & 32 & 2.266e-03 & 1.97 & 6.877e-04 & 1.97 & 3.708e-06 & 4.49 & 3.973e-07 & 3.99 \\
+    3.125e-02 & 64 & 5.698e-04 & 1.99 & 1.728e-04 & 1.99 & 1.899e-07 & 4.29 & 2.486e-08 & 4.00 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

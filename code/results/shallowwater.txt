@@ -1,0 +1,50 @@
+Shallow water 2D, FLAT bathymetry, EC flux differencing (flux_wintermeyer_etal). Manufactured solution, T=0.25.
+
+DGSEM (Quad), k=2 (h, hu, hv, b):
+h               N_e | L2[h]           EOC | L2[hu]          EOC | L2[hv]          EOC | L2[b]           EOC
+2.5000e-01        4 | 1.3339e-02      --- | 4.2929e-02      --- | 3.1950e-02      --- | 0.0000e+00      ---
+1.2500e-01        8 | 1.3668e-03     3.29 | 3.1845e-03     3.75 | 2.6514e-03     3.59 | 0.0000e+00      ---
+6.2500e-02       16 | 1.5088e-04     3.18 | 3.2502e-04     3.29 | 2.1824e-04     3.60 | 0.0000e+00      ---
+entropy production (finest, from RHS at t0): -1.357e-14
+
+
+DGSEM (Quad), k=3 (h, hu, hv, b):
+h               N_e | L2[h]           EOC | L2[hu]          EOC | L2[hv]          EOC | L2[b]           EOC
+2.5000e-01        4 | 1.5929e-03      --- | 3.4647e-03      --- | 2.4205e-03      --- | 0.0000e+00      ---
+1.2500e-01        8 | 1.6160e-04     3.30 | 4.7493e-04     2.87 | 3.1754e-04     2.93 | 0.0000e+00      ---
+6.2500e-02       16 | 1.8778e-05     3.11 | 6.7797e-05     2.81 | 4.7266e-05     2.75 | 0.0000e+00      ---
+entropy production (finest, from RHS at t0): -6.806e-14
+
+
+DGSEM (Quad), k=4 (h, hu, hv, b):
+h               N_e | L2[h]           EOC | L2[hu]          EOC | L2[hv]          EOC | L2[b]           EOC
+2.5000e-01        4 | 9.2138e-05      --- | 2.3787e-04      --- | 1.7016e-04      --- | 0.0000e+00      ---
+1.2500e-01        8 | 2.0171e-06     5.51 | 4.6711e-06     5.67 | 2.9808e-06     5.84 | 0.0000e+00      ---
+6.2500e-02       16 | 5.9898e-08     5.07 | 1.1019e-07     5.41 | 8.7676e-08     5.09 | 0.0000e+00      ---
+entropy production (finest, from RHS at t0): -2.620e-14
+
+
+triangular (Tri), k=2 (h, hu, hv, b):
+h               N_e | L2[h]           EOC | L2[hu]          EOC | L2[hv]          EOC | L2[b]           EOC
+2.5000e-01        4 | 3.8767e-03      --- | 1.3605e-01      --- | 1.1743e-01      --- | 0.0000e+00      ---
+1.2500e-01        8 | 5.4403e-04     2.83 | 2.5310e-02     2.43 | 2.1329e-02     2.46 | 0.0000e+00      ---
+6.2500e-02       16 | 7.7051e-05     2.82 | 4.2703e-03     2.57 | 3.7218e-03     2.52 | 0.0000e+00      ---
+entropy production (finest, from RHS at t0): 4.916e-14
+
+
+triangular (Tri), k=3 (h, hu, hv, b):
+h               N_e | L2[h]           EOC | L2[hu]          EOC | L2[hv]          EOC | L2[b]           EOC
+2.5000e-01        4 | 4.7952e-04      --- | 3.0303e-02      --- | 2.6110e-02      --- | 0.0000e+00      ---
+1.2500e-01        8 | 5.7900e-05     3.05 | 4.1224e-03     2.88 | 3.6157e-03     2.85 | 0.0000e+00      ---
+6.2500e-02       16 | 7.2590e-06     3.00 | 5.2110e-04     2.98 | 4.6568e-04     2.96 | 0.0000e+00      ---
+entropy production (finest, from RHS at t0): 6.334e-13
+
+
+triangular (Tri), k=4 (h, hu, hv, b):
+h               N_e | L2[h]           EOC | L2[hu]          EOC | L2[hv]          EOC | L2[b]           EOC
+2.5000e-01        4 | 5.2217e-05      --- | 2.2257e-03      --- | 1.9128e-03      --- | 0.0000e+00      ---
+1.2500e-01        8 | 2.1999e-06     4.57 | 8.6475e-05     4.69 | 8.0812e-05     4.56 | 0.0000e+00      ---
+6.2500e-02       16 | 7.7021e-08     4.84 | 3.6235e-06     4.58 | 3.4411e-06     4.55 | 0.0000e+00      ---
+entropy production (finest, from RHS at t0): 7.642e-12
+
+

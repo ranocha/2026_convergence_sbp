@@ -1,0 +1,34 @@
+Euler 2D, triangular (simplex) SBP elements, manufactured solution, T=0.4.
+
+triangular SBP k=1 (rho,ρu,ρv,E):
+h               N_e | L2[rho]         EOC | L2[rhou]        EOC | L2[rhov]        EOC | L2[E]           EOC
+5.0000e-01        4 | 1.3182e-01      --- | 1.3975e-01      --- | 1.3975e-01      --- | 3.8159e-01      ---
+2.5000e-01        8 | 7.5956e-02     0.80 | 6.2008e-02     1.17 | 6.2008e-02     1.17 | 1.6079e-01     1.25
+1.2500e-01       16 | 3.8118e-02     0.99 | 2.9971e-02     1.05 | 2.9971e-02     1.05 | 6.4996e-02     1.31
+entropy production (finest, from RHS at t0): -1.018e-14
+
+
+triangular SBP k=2 (rho,ρu,ρv,E):
+h               N_e | L2[rho]         EOC | L2[rhou]        EOC | L2[rhov]        EOC | L2[E]           EOC
+5.0000e-01        4 | 3.4028e-02      --- | 2.6800e-02      --- | 2.6800e-02      --- | 6.3390e-02      ---
+2.5000e-01        8 | 3.9958e-03     3.09 | 3.5573e-03     2.91 | 3.5573e-03     2.91 | 9.0893e-03     2.80
+1.2500e-01       16 | 7.1833e-04     2.48 | 5.7830e-04     2.62 | 5.7830e-04     2.62 | 1.1992e-03     2.92
+entropy production (finest, from RHS at t0): 1.619e-15
+
+
+triangular SBP k=3 (rho,ρu,ρv,E):
+h               N_e | L2[rho]         EOC | L2[rhou]        EOC | L2[rhov]        EOC | L2[E]           EOC
+5.0000e-01        4 | 6.3138e-03      --- | 4.5393e-03      --- | 4.5393e-03      --- | 1.1176e-02      ---
+2.5000e-01        8 | 6.4871e-04     3.28 | 4.9655e-04     3.19 | 4.9655e-04     3.19 | 1.1358e-03     3.30
+1.2500e-01       16 | 7.6967e-05     3.08 | 6.0265e-05     3.04 | 6.0265e-05     3.04 | 1.3335e-04     3.09
+entropy production (finest, from RHS at t0): -1.458e-14
+
+
+triangular SBP k=4 (rho,ρu,ρv,E):
+h               N_e | L2[rho]         EOC | L2[rhou]        EOC | L2[rhov]        EOC | L2[E]           EOC
+5.0000e-01        4 | 1.2586e-03      --- | 1.1568e-03      --- | 1.1568e-03      --- | 2.7269e-03      ---
+2.5000e-01        8 | 5.5082e-05     4.51 | 4.8722e-05     4.57 | 4.8722e-05     4.57 | 9.5239e-05     4.84
+1.2500e-01       16 | 2.3957e-06     4.52 | 2.1102e-06     4.53 | 2.1102e-06     4.53 | 4.2783e-06     4.48
+entropy production (finest, from RHS at t0): -4.987e-17
+
+

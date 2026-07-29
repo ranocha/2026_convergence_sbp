@@ -1,0 +1,15 @@
+\begin{table}[!htb]
+  \centering
+  \caption{Euler 2D manufactured solution, EC flux differencing, DGSEM of degrees $k = 1, 2, 3, 4$ on Cartesian \texttt{Quad} elements (density $L^2$ error and EOC).}
+  \label{tab:euler2d-dgsem}
+  \begin{tabular}{cccccccccc}
+    \toprule
+    $h$ & $N_e$ & \multicolumn{2}{c}{$k=1$} & \multicolumn{2}{c}{$k=2$} & \multicolumn{2}{c}{$k=3$} & \multicolumn{2}{c}{$k=4$} \\
+     &  & $L^2$ & EOC & $L^2$ & EOC & $L^2$ & EOC & $L^2$ & EOC \\
+    \midrule
+    5.000e-01 & 4 & 4.948e-02 & --- & 9.861e-03 & --- & 1.305e-03 & --- & 1.285e-04 & --- \\
+    2.500e-01 & 8 & 2.562e-02 & 0.95 & 1.042e-03 & 3.24 & 1.999e-04 & 2.71 & 4.614e-06 & 4.80 \\
+    1.250e-01 & 16 & 1.301e-02 & 0.98 & 1.129e-04 & 3.21 & 2.641e-05 & 2.92 & 8.053e-08 & 5.84 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

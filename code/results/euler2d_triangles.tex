@@ -1,0 +1,15 @@
+\begin{table}[!htb]
+  \centering
+  \caption{Euler 2D manufactured solution, EC flux differencing on triangular (simplex) SBP elements of degrees $k = 1, 2, 3, 4$ (density $L^2$ error and EOC).}
+  \label{tab:euler2d-tri}
+  \begin{tabular}{cccccccccc}
+    \toprule
+    $h$ & $N_e$ & \multicolumn{2}{c}{$k=1$} & \multicolumn{2}{c}{$k=2$} & \multicolumn{2}{c}{$k=3$} & \multicolumn{2}{c}{$k=4$} \\
+     &  & $L^2$ & EOC & $L^2$ & EOC & $L^2$ & EOC & $L^2$ & EOC \\
+    \midrule
+    5.000e-01 & 4 & 1.318e-01 & --- & 3.403e-02 & --- & 6.314e-03 & --- & 1.259e-03 & --- \\
+    2.500e-01 & 8 & 7.596e-02 & 0.80 & 3.996e-03 & 3.09 & 6.487e-04 & 3.28 & 5.508e-05 & 4.51 \\
+    1.250e-01 & 16 & 3.812e-02 & 0.99 & 7.183e-04 & 2.48 & 7.697e-05 & 3.08 & 2.396e-06 & 4.52 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

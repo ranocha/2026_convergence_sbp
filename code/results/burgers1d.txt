@@ -1,0 +1,119 @@
+Burgers 1D, EC flux differencing, manufactured u=2+sin(2π(x−t)), T=0.5.
+
+FD-SBP order 2 (refine N_n):
+h               N_n | L2[u]           EOC
+3.1250e-02       32 | 2.4319e-02      ---
+1.5625e-02       64 | 6.1475e-03     1.98
+7.8125e-03      128 | 1.5187e-03     2.02
+3.9062e-03      256 | 3.7753e-04     2.01
+entropy production (finest, from RHS at t0): 2.220e-16
+
+
+FD-SBP order 4 (refine N_n):
+h               N_n | L2[u]           EOC
+3.1250e-02       32 | 3.1990e-04      ---
+1.5625e-02       64 | 2.1112e-05     3.92
+7.8125e-03      128 | 1.3213e-06     4.00
+3.9062e-03      256 | 8.2590e-08     4.00
+entropy production (finest, from RHS at t0): 2.665e-15
+
+
+FD-SBP order 6 (refine N_n):
+h               N_n | L2[u]           EOC
+3.1250e-02       32 | 1.1348e-05      ---
+1.5625e-02       64 | 1.8703e-07     5.92
+7.8125e-03      128 | 2.9425e-09     5.99
+3.9062e-03      256 | 4.6505e-11     5.98
+entropy production (finest, from RHS at t0): -3.442e-15
+
+
+FD-SBP multi-block, interior order 4 (11 nodes/block, refine blocks):
+h               N_e | L2[u]           EOC
+1.2500e-01        8 | 1.6553e-05      ---
+6.2500e-02       16 | 1.6330e-06     3.34
+3.1250e-02       32 | 2.0315e-07     3.01
+1.5625e-02       64 | 2.5670e-08     2.98
+entropy production (finest, from RHS at t0): 3.025e-15
+
+
+FD-SBP multi-block, interior order 6 (15 nodes/block, refine blocks):
+h               N_e | L2[u]           EOC
+1.2500e-01        8 | 1.9236e-07      ---
+6.2500e-02       16 | 6.5391e-09     4.88
+3.1250e-02       32 | 4.0197e-10     4.02
+1.5625e-02       64 | 2.2106e-11     4.18
+entropy production (finest, from RHS at t0): 6.089e-16
+
+
+DGSEM k=1 (refine cells):
+h               N_e | L2[u]           EOC
+1.2500e-01        8 | 3.5234e-01      ---
+6.2500e-02       16 | 1.6870e-01     1.06
+3.1250e-02       32 | 8.3469e-02     1.02
+1.5625e-02       64 | 4.1630e-02     1.00
+entropy production (finest, from RHS at t0): -1.055e-15
+
+
+DGSEM k=2 (refine cells):
+h               N_e | L2[u]           EOC
+1.2500e-01        8 | 1.6620e-02      ---
+6.2500e-02       16 | 7.4564e-04     4.48
+3.1250e-02       32 | 1.0744e-04     2.79
+1.5625e-02       64 | 1.1752e-05     3.19
+entropy production (finest, from RHS at t0): 2.665e-15
+
+
+DGSEM k=3 (refine cells):
+h               N_e | L2[u]           EOC
+1.2500e-01        8 | 6.5127e-04      ---
+6.2500e-02       16 | 3.5519e-05     4.20
+3.1250e-02       32 | 9.7580e-06     1.86
+1.5625e-02       64 | 1.4207e-06     2.78
+entropy production (finest, from RHS at t0): -4.358e-15
+
+
+DGSEM k=4 (refine cells):
+h               N_e | L2[u]           EOC
+1.2500e-01        8 | 3.8361e-05      ---
+6.2500e-02       16 | 1.0170e-06     5.24
+3.1250e-02       32 | 2.5049e-08     5.34
+1.5625e-02       64 | 7.7220e-10     5.02
+entropy production (finest, from RHS at t0): -3.178e-15
+
+
+CGSEM k=1 (refine elements):
+h               N_e | L2[u]           EOC
+1.2500e-01        8 | 2.9944e-01      ---
+6.2500e-02       16 | 8.8662e-02     1.76
+3.1250e-02       32 | 2.4319e-02     1.87
+1.5625e-02       64 | 6.1475e-03     1.98
+entropy production (finest, from RHS at t0): 3.775e-15
+
+
+CGSEM k=2 (refine elements):
+h               N_e | L2[u]           EOC
+1.2500e-01        8 | 1.0799e-02      ---
+6.2500e-02       16 | 3.8518e-03     1.49
+3.1250e-02       32 | 1.0340e-03     1.90
+1.5625e-02       64 | 2.5620e-04     2.01
+entropy production (finest, from RHS at t0): 2.554e-15
+
+
+CGSEM k=3 (refine elements):
+h               N_e | L2[u]           EOC
+1.2500e-01        8 | 5.1182e-04      ---
+6.2500e-02       16 | 2.6378e-05     4.28
+3.1250e-02       32 | 1.3004e-06     4.34
+1.5625e-02       64 | 8.4836e-08     3.94
+entropy production (finest, from RHS at t0): 1.033e-14
+
+
+CGSEM k=4 (refine elements):
+h               N_e | L2[u]           EOC
+1.2500e-01        8 | 3.4838e-05      ---
+6.2500e-02       16 | 2.9352e-06     3.57
+3.1250e-02       32 | 5.4146e-08     5.76
+1.5625e-02       64 | 1.6394e-09     5.05
+entropy production (finest, from RHS at t0): -1.016e-13
+
+

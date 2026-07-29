@@ -1,0 +1,16 @@
+\begin{table}[!htb]
+  \centering
+  \caption{Burgers 1D, EC flux differencing, DGSEM of degrees $k = 1, 2, 3, 4$ ($L^2$ error and EOC).}
+  \label{tab:burgers-dgsem}
+  \begin{tabular}{cccccccccc}
+    \toprule
+    $h$ & $N_e$ & \multicolumn{2}{c}{$k=1$} & \multicolumn{2}{c}{$k=2$} & \multicolumn{2}{c}{$k=3$} & \multicolumn{2}{c}{$k=4$} \\
+     &  & $L^2$ & EOC & $L^2$ & EOC & $L^2$ & EOC & $L^2$ & EOC \\
+    \midrule
+    1.250e-01 & 8 & 3.523e-01 & --- & 1.662e-02 & --- & 6.513e-04 & --- & 3.836e-05 & --- \\
+    6.250e-02 & 16 & 1.687e-01 & 1.06 & 7.456e-04 & 4.48 & 3.552e-05 & 4.20 & 1.017e-06 & 5.24 \\
+    3.125e-02 & 32 & 8.347e-02 & 1.02 & 1.074e-04 & 2.79 & 9.758e-06 & 1.86 & 2.505e-08 & 5.34 \\
+    1.562e-02 & 64 & 4.163e-02 & 1.00 & 1.175e-05 & 3.19 & 1.421e-06 & 2.78 & 7.722e-10 & 5.02 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
