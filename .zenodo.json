@@ -1,0 +1,13 @@
+{
+    "license": "MIT",
+    "title": "Reproducibility repository for Convergence of entropy-conservative summation-by-parts discretizations to smooth solutions of hyperbolic conservation laws",
+    "upload_type": "software",
+    "creators": [
+        {
+            "affiliation": "Institute of Mathematics, Johannes Gutenberg University Mainz, Germany",
+            "name": "Ranocha, Hendrik",
+            "orcid": "0000-0002-3456-2277"
+        }
+    ],
+    "access_right": "open"
+}
