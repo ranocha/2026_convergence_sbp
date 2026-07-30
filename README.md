@@ -13,7 +13,7 @@ in the article
   author={Ranocha, Hendrik},
   year={2026},
   month={07},
-  eprint={TODO},
+  eprint={2607.27049},
   eprinttype={arxiv},
   eprintclass={math.NA}
 }
