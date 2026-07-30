@@ -15,7 +15,8 @@ in the article
   month={07},
   eprint={2607.27049},
   eprinttype={arxiv},
-  eprintclass={math.NA}
+  eprintclass={math.NA},
+  doi={10.48550/arXiv.2607.27049}
 }
 ```
 
