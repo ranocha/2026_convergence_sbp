@@ -1,0 +1,32 @@
+\begin{table}[!htb]
+  \centering
+  \caption{Euler 1D without limiting, EC flux differencing: minimum nodal density and pressure over the accepted time steps on $[0, 5]$ for (I) the density wave $\rho = 1 + 0.98 \sin(2 \pi (x - v t))$, $v = 0.1$, $p = 20$ and (II) the manufactured solution $\rho = 1 + 0.98 \sin \theta$, $v = 0.1$, $p = 0.01 (1 + 0.5 \sin \theta)$, $\theta = 2 \pi (x - v t)$. The time given is that of the last accepted step. $N_e$ is the number of elements (DGSEM) and $N_n$ the number of nodes (FD-SBP).}
+  \label{tab:euler1d-positivity}
+  \begin{tabular}{lrccc}
+    \toprule
+     & & (I) & \multicolumn{2}{c}{(II)} \\
+    operator & $N_e$ / $N_n$ & $\min \rho$ & $\min \rho$ & $\min p$ \\
+    \midrule
+    DGSEM $k = 2$ & 4 & \multicolumn{1}{c}{crash at $t = 1.43$} & \multicolumn{2}{c}{crash at $t = 2.16$} \\
+     & 8 & 9.227e-03 & 1.048e-02 & 4.577e-03 \\
+     & 16 & 1.752e-02 & 1.755e-02 & 4.877e-03 \\
+     & 32 & 1.862e-02 & 1.849e-02 & 4.979e-03 \\
+     & 64 & 1.968e-02 & 1.967e-02 & 4.997e-03 \\
+    \midrule
+    DGSEM $k = 3$ & 2 & \multicolumn{1}{c}{crash at $t = 0.97$} & \multicolumn{2}{c}{crash at $t = 1.72$} \\
+     & 4 & 7.517e-02 & 7.245e-02 & 4.310e-03 \\
+     & 8 & 1.854e-02 & 1.848e-02 & 4.651e-03 \\
+     & 16 & 1.979e-02 & 1.979e-02 & 4.964e-03 \\
+     & 32 & 2.000e-02 & 2.000e-02 & 4.992e-03 \\
+     & 64 & 1.998e-02 & 1.998e-02 & 5.000e-03 \\
+    \midrule
+    FD-SBP order 4 & 16 & 2.000e-02 & 2.000e-02 & 4.738e-03 \\
+     & 32 & 2.000e-02 & 2.000e-02 & 4.959e-03 \\
+     & 64 & 2.000e-02 & 2.000e-02 & 4.995e-03 \\
+     & 128 & 2.000e-02 & 2.000e-02 & 5.000e-03 \\
+     & 256 & 2.000e-02 & 2.000e-02 & 5.000e-03 \\
+    \midrule
+    exact & & 2.000e-02 & 2.000e-02 & 5.000e-03 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

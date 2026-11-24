@@ -1,15 +1,16 @@
 \begin{table}[!htb]
   \centering
-  \caption{Shallow water 2D, flat bathymetry, EC flux differencing, triangular (Tri) operators of degrees $k = 2, 3, 4$ (water-height $L^2$ error and EOC).}
+  \caption{Shallow water 2D, flat bathymetry, EC flux differencing, triangular (Tri) operators of degrees $k = 2, 3, 4$ (full-state $L^2$ error and EOC).}
   \label{tab:sw2d-tri}
   \begin{tabular}{cccccccc}
     \toprule
     $h$ & $N_e$ & \multicolumn{2}{c}{$k=2$} & \multicolumn{2}{c}{$k=3$} & \multicolumn{2}{c}{$k=4$} \\
      &  & $L^2$ & EOC & $L^2$ & EOC & $L^2$ & EOC \\
     \midrule
-    2.500e-01 & 4 & 3.877e-03 & --- & 4.795e-04 & --- & 5.222e-05 & --- \\
-    1.250e-01 & 8 & 5.440e-04 & 2.83 & 5.790e-05 & 3.05 & 2.200e-06 & 4.57 \\
-    6.250e-02 & 16 & 7.705e-05 & 2.82 & 7.259e-06 & 3.00 & 7.702e-08 & 4.84 \\
+    2.500e-01 & 4 & 1.798e-01 & --- & 4.000e-02 & --- & 2.935e-03 & --- \\
+    1.250e-01 & 8 & 3.310e-02 & 2.44 & 5.484e-03 & 2.87 & 1.184e-04 & 4.63 \\
+    6.250e-02 & 16 & 5.665e-03 & 2.55 & 6.989e-04 & 2.97 & 4.998e-06 & 4.57 \\
+    3.125e-02 & 32 & 9.266e-04 & 2.61 & 8.705e-05 & 3.01 & 1.975e-07 & 4.66 \\
     \bottomrule
   \end{tabular}
 \end{table}

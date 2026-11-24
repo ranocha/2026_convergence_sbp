@@ -52,7 +52,7 @@ An optimal analysis is expected to require more sophisticated arguments speciali
 To reproduce the numerical experiments presented in this article, you need
 to install [Julia](https://julialang.org/).
 The numerical experiments presented in this article were performed using
-Julia v1.10.11 on a MacBook Pro (Apple M series).
+Julia v1.10.11 and v1.10.14 on a MacBook Pro (Apple M series).
 
 First, you need to download this repository, e.g., by cloning it with `git`
 or by downloading an archive via the GitHub interface. Then, you need to start

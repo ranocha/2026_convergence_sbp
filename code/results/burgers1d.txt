@@ -96,7 +96,7 @@ h               N_e | L2[u]           EOC
 6.2500e-02       16 | 3.8518e-03     1.49
 3.1250e-02       32 | 1.0340e-03     1.90
 1.5625e-02       64 | 2.5620e-04     2.01
-entropy production (finest, from RHS at t0): 2.554e-15
+entropy production (finest, from RHS at t0): 4.330e-15
 
 
 CGSEM k=3 (refine elements):
@@ -105,7 +105,7 @@ h               N_e | L2[u]           EOC
 6.2500e-02       16 | 2.6378e-05     4.28
 3.1250e-02       32 | 1.3004e-06     4.34
 1.5625e-02       64 | 8.4836e-08     3.94
-entropy production (finest, from RHS at t0): 1.033e-14
+entropy production (finest, from RHS at t0): -9.992e-16
 
 
 CGSEM k=4 (refine elements):
@@ -114,6 +114,6 @@ h               N_e | L2[u]           EOC
 6.2500e-02       16 | 2.9352e-06     3.57
 3.1250e-02       32 | 5.4146e-08     5.76
 1.5625e-02       64 | 1.6394e-09     5.05
-entropy production (finest, from RHS at t0): -1.016e-13
+entropy production (finest, from RHS at t0): 1.132e-14
 
 

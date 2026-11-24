@@ -1,15 +1,16 @@
 \begin{table}[!htb]
   \centering
-  \caption{Euler 2D manufactured solution, EC flux differencing, tensor products of periodic FD-SBP operators of orders 2, 4, 6; density $L^2$ error and EOC.}
+  \caption{Euler 2D manufactured solution, EC flux differencing, tensor products of periodic FD-SBP operators of orders 2, 4, 6; full-state $L^2$ error and EOC.}
   \label{tab:euler2d-fdsbp}
   \begin{tabular}{cccccccc}
     \toprule
     $h$ & $N_n$ & \multicolumn{2}{c}{$\text{order 2}$} & \multicolumn{2}{c}{$\text{order 4}$} & \multicolumn{2}{c}{$\text{order 6}$} \\
      &  & $L^2$ & EOC & $L^2$ & EOC & $L^2$ & EOC \\
     \midrule
-    2.500e-01 & 8 & 1.113e-02 & --- & 1.318e-03 & --- & 3.604e-04 & --- \\
-    1.250e-01 & 16 & 2.517e-03 & 2.14 & 9.046e-05 & 3.87 & 7.989e-06 & 5.50 \\
-    6.250e-02 & 32 & 6.107e-04 & 2.04 & 5.822e-06 & 3.96 & 1.371e-07 & 5.86 \\
+    2.500e-01 & 8 & 7.763e-02 & --- & 8.498e-03 & --- & 1.245e-03 & --- \\
+    1.250e-01 & 16 & 1.837e-02 & 2.08 & 5.547e-04 & 3.94 & 2.321e-05 & 5.75 \\
+    6.250e-02 & 32 & 4.518e-03 & 2.02 & 3.517e-05 & 3.98 & 3.830e-07 & 5.92 \\
+    3.125e-02 & 64 & 1.125e-03 & 2.01 & 2.206e-06 & 3.99 & 6.095e-09 & 5.97 \\
     \bottomrule
   \end{tabular}
 \end{table}

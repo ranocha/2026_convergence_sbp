@@ -1,15 +1,16 @@
 \begin{table}[!htb]
   \centering
-  \caption{Euler 2D manufactured solution, EC flux differencing, tensor-product CGSEM operators of degrees $k = 1, 2, 3, 4$; density $L^2$ error and EOC.}
+  \caption{Euler 2D manufactured solution, EC flux differencing, tensor-product CGSEM operators of degrees $k = 1, 2, 3, 4$; full-state $L^2$ error and EOC.}
   \label{tab:euler2d-cgsem}
   \begin{tabular}{cccccccccc}
     \toprule
     $h$ & $N_e$ & \multicolumn{2}{c}{$k=1$} & \multicolumn{2}{c}{$k=2$} & \multicolumn{2}{c}{$k=3$} & \multicolumn{2}{c}{$k=4$} \\
      &  & $L^2$ & EOC & $L^2$ & EOC & $L^2$ & EOC & $L^2$ & EOC \\
     \midrule
-    5.000e-01 & 4 & 5.445e-02 & --- & 6.515e-03 & --- & 1.171e-03 & --- & 1.644e-04 & --- \\
-    2.500e-01 & 8 & 1.113e-02 & 2.29 & 1.928e-03 & 1.76 & 7.104e-05 & 4.04 & 1.083e-05 & 3.92 \\
-    1.250e-01 & 16 & 2.517e-03 & 2.14 & 5.136e-04 & 1.91 & 3.098e-06 & 4.52 & 6.827e-07 & 3.99 \\
+    5.000e-01 & 4 & 3.404e-01 & --- & 3.671e-02 & --- & 2.659e-03 & --- & 4.280e-04 & --- \\
+    2.500e-01 & 8 & 7.763e-02 & 2.13 & 7.267e-03 & 2.34 & 2.133e-04 & 3.64 & 2.972e-05 & 3.85 \\
+    1.250e-01 & 16 & 1.837e-02 & 2.08 & 1.678e-03 & 2.11 & 9.129e-06 & 4.55 & 1.900e-06 & 3.97 \\
+    6.250e-02 & 32 & 4.518e-03 & 2.02 & 4.110e-04 & 2.03 & 6.873e-07 & 3.73 & 1.198e-07 & 3.99 \\
     \bottomrule
   \end{tabular}
 \end{table}

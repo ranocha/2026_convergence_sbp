@@ -10,9 +10,24 @@ using TrixiShallowWater: ShallowWaterEquations2D
 
 using SummationByPartsOperators: periodic_derivative_operator, legendre_derivative_operator,
                                  couple_continuously, UniformPeriodicMesh1D,
-                                 derivative_operator, MattssonAlmquistVanDerWeide2018Accurate
+                                 derivative_operator, MattssonAlmquistVanDerWeide2018Accurate,
+                                 mass_matrix, grid
 
-using OrdinaryDiffEqLowStorageRK: RDPK3SpFSAL49, solve
+using OrdinaryDiffEqLowStorageRK: RDPK3SpFSAL49, ODEProblem, DiscreteCallback, terminate!,
+                                  u_modified!, solve
+
+using ForwardDiff: ForwardDiff
+using LinearAlgebra: dot, Diagonal
+using SparseArrays: sparse, nzrange, rowvals, nonzeros, droptol!
+
+using CairoMakie: CairoMakie, Figure, Axis, Legend, LineElement, MarkerElement, scatterlines!,
+                  save, set_theme!, theme_latexfonts, Cycle, @L_str
+set_theme!(theme_latexfonts();
+           fontsize = 26,
+           linewidth = 3,
+           markersize = 16,
+           Lines = (cycle = Cycle([:color, :linestyle], covary = true),),
+           Scatter = (cycle = Cycle([:color, :marker], covary = true),))
 
 using Printf: @sprintf
 
@@ -31,9 +46,12 @@ const DEFAULT_ALG = RDPK3SpFSAL49(thread = Trixi.Threaded())
 #
 # All experiments discretize periodic hyperbolic conservation laws with entropy-conservative (EC)
 # summation-by-parts (SBP) flux differencing (EC volume flux = EC surface flux, no dissipation) and
-# measure the discrete `L2` (= `M`-norm) error against a smooth reference solution. Trixi's discrete
-# `L2` error uses the SBP/DG mass-matrix quadrature, i.e. it is exactly the `M`-norm of the theorem,
-# so the EOC columns verify `‖u_h − u_I‖_M = O(h^p)`.
+# measure the discrete `L2` error against a smooth reference solution. Trixi's discrete `L2` error of
+# component `k` is `(Σ_i m_i e_{i,k}^2 / Σ_i m_i)^{1/2}` with the SBP/DG mass-matrix quadrature
+# weights `m_i` (`md.wJq`), i.e. the `M`-norm of the theorem normalized by `|Ω|^{1/2}`, where
+# `|Ω| = Σ_i m_i` is the discrete domain volume. For systems, the tables report the full-state error
+# `(Σ_k L2_k^2)^{1/2} = ‖u_h − u_I‖_M / |Ω|^{1/2}`, so the EOC columns verify
+# `‖u_h − u_I‖_M = O(h^p)`.
 
 "One refinement level's result: mesh size `h`, node/element count `n`, per-variable L2 errors, EOCs."
 struct EOCRow
@@ -60,8 +78,9 @@ end
 """
     l2_error(semi, sol)
 
-Discrete L2 (= M-norm) error of the final state against the analytic solution stored in `semi`.
-Uses Trixi.jl's `AnalysisCallback`, whose L2 norm is the mass-matrix quadrature norm.
+Per-component discrete L2 errors of the final state against the analytic solution stored in `semi`.
+Uses Trixi.jl's `AnalysisCallback`, whose L2 norm is the mass-matrix quadrature norm normalized by
+`|Ω|^{1/2}`.
 """
 function l2_error(semi, sol)
     ac = AnalysisCallback(semi; analysis_errors = [:l2_error])
@@ -126,8 +145,29 @@ function dt_independence(build_semi, level, tols; tspan, alg = DEFAULT_ALG)
     return out
 end
 
-# density-component (variable 1) rows for a merged multi-column table
-dens(rows) = [EOCRow(r.h, r.n, [r.l2[1]], [r.eoc[1]]) for r in rows]
+"""
+    fullstate_error(r::EOCRow; vars = Colon())
+
+Full-state error `(Σ_k L2_k^2)^{1/2}` over the components `vars` of one refinement level, i.e.
+`‖u_h − u_I‖_M / |Ω|^{1/2}`.
+"""
+fullstate_error(r::EOCRow; vars = Colon()) = sqrt(sum(abs2, r.l2[vars]))
+
+"""
+    fullstate(rows; vars = Colon())
+
+Single-column rows for a merged multi-column table: the full-state error over the components `vars`
+(see `fullstate_error`) and the EOC of that quantity.
+"""
+function fullstate(rows::Vector{EOCRow}; vars = Colon())
+    out = EOCRow[]
+    for (k, r) in enumerate(rows)
+        err = fullstate_error(r; vars)
+        eoc = k == 1 ? NaN : log(out[end].l2[1] / err) / log(out[end].h / r.h)
+        push!(out, EOCRow(r.h, r.n, [err], [eoc]))
+    end
+    return out
+end
 
 
 #####################################################################
@@ -198,22 +238,31 @@ function merge_rows(rows_list::Vector{Vector{EOCRow}})
     return merged
 end
 
-"Plain-text convergence table for logs."
+"""
+Plain-text convergence table for logs. With `fullstate_vars` (e.g. `Colon()` or `1:3`), a last
+column reports the full-state error over these components and its EOC (see `fullstate`).
+"""
 function text_table(rows::Vector{EOCRow}; title = "", varnames = ["u"], production = NaN,
-                    countname = "N_e")
+                    countname = "N_e", fullstate_vars = nothing)
     io = IOBuffer()
     isempty(title) || println(io, title)
     nv = length(varnames)
+    full = fullstate_vars === nothing ? nothing : fullstate(rows; vars = fullstate_vars)
     header = @sprintf("%-12s %6s", "h", countname)
     for v in varnames
         header *= @sprintf(" | %-12s %6s", "L2[$v]", "EOC")
     end
+    full === nothing || (header *= @sprintf(" | %-12s %6s", "L2[full]", "EOC"))
     println(io, header)
-    for row in rows
+    for (k, row) in enumerate(rows)
         line = @sprintf("%-12.4e %6d", row.h, row.n)
         for j in 1:nv
             eoc = isnan(row.eoc[j]) ? "  ---" : @sprintf("%5.2f", row.eoc[j])
             line *= @sprintf(" | %-12.4e %6s", row.l2[j], eoc)
+        end
+        if full !== nothing
+            eoc = isnan(full[k].eoc[1]) ? "  ---" : @sprintf("%5.2f", full[k].eoc[1])
+            line *= @sprintf(" | %-12.4e %6s", full[k].l2[1], eoc)
         end
         println(io, line)
     end
@@ -451,7 +500,7 @@ end
 
 Scalar Burgers convergence sweep over all operator classes. Entropy-conservative flux differencing
 with the quadratic entropy on a periodic domain, manufactured smooth solution `u = 2 + sin(2π(x−t))`
-on `[0,1]`, `T = 0.5`. Reports the L2 (= M-norm) EOC tables and the semidiscrete entropy production
+on `[0,1]`, `T = 0.5`. Reports the L2 (= M-norm, since `|Ω| = 1`) EOC tables and the semidiscrete entropy production
 (≈ 0 = EC). Writes `results/burgers1d*.tex` and `results/burgers1d.txt`.
 """
 function convergence_burgers_1d()
@@ -576,7 +625,8 @@ Compressible Euler in 1D, EC flux differencing with `flux_ranocha`. Two exact sm
 periodic domain (EC flux differencing + EC surface flux, no dissipation):
 (A) density wave `ρ = 1 + 0.2 sin(2π(x − 0.1 t))`, `v = 0.1`, `p = 20` (exact, source-free);
 (B) manufactured convergence test (all variables non-constant, exact with a state-independent source).
-Reports the density-component L2 (= M-norm) EOC and the semidiscrete entropy production (≈ 0 = EC).
+Reports the full-state L2 error (`M`-norm normalized by `|Ω|^{1/2}`) with its EOC and the
+semidiscrete entropy production (≈ 0 = EC).
 Writes `results/euler1d*.tex` and `results/euler1d.txt`.
 """
 function convergence_euler_1d()
@@ -601,15 +651,16 @@ function convergence_euler_1d()
                                N = N, xmin = xmin, xmax = xmax)
         rows = run_eoc(build, Ns; tspan = tspan, tol = 1e-13)
         prod = entropy_production(build(Ns[2])[1])
-        push!(fd, dens(rows))
+        push!(fd, fullstate(rows))
         println(io, text_table(rows; title = "FD-SBP order $p (density,ρv,E):", countname = "N_n",
-                               varnames = ["rho", "rhov", "E"], production = prod))
+                               varnames = ["rho", "rhov", "E"], production = prod,
+                               fullstate_vars = Colon()))
         println(io)
     end
     write(joinpath(RESULTS, "euler1d_dw_fdsbp.tex"),
           latex_table(merge_rows(fd);
             caption = "Euler 1D density wave, EC flux differencing, periodic " *
-                      "FD-SBP orders 2, 4, 6 (density-component \$L^2\$ error and EOC).",
+                      "FD-SBP orders 2, 4, 6 (full-state \$L^2\$ error and EOC).",
             label = "tab:euler1d-dw-fdsbp", countname = "N_n",
             varnames = ["\\text{order 2}", "\\text{order 4}", "\\text{order 6}"]))
 
@@ -620,37 +671,19 @@ function convergence_euler_1d()
                                            nodes_per_block = Nn, cells = nb, xmin = xmin, xmax = xmax)
         rows = run_eoc(build, (4, 8, 16, 32); tspan = tspan, tol = 1e-13)
         prod = entropy_production(build(8)[1])
-        push!(mb, dens(rows))
+        push!(mb, fullstate(rows))
         println(io, text_table(rows; title = "FD-SBP multi-block interior order $p ($Nn nodes/block) (density,ρv,E):",
-                               varnames = ["rho", "rhov", "E"], production = prod))
+                               varnames = ["rho", "rhov", "E"], production = prod,
+                               fullstate_vars = Colon()))
         println(io)
     end
     write(joinpath(RESULTS, "euler1d_dw_fdsbp_multiblock.tex"),
           latex_table(merge_rows(mb);
             caption = "Euler 1D density wave, EC flux differencing, " *
                       "multi-block FD-SBP operators of interior orders 4 and 6, refined in the " *
-                      "number of blocks (density-component \$L^2\$ error and EOC).",
+                      "number of blocks (full-state \$L^2\$ error and EOC).",
             label = "tab:euler1d-dw-fdsbp-multiblock",
             varnames = ["\\text{interior order 4}", "\\text{interior order 6}"]))
-
-    # DGSEM k=1,2,3,4 (element-based class)
-    dg = Vector{EOCRow}[]
-    for k in degrees
-        build(nc) = build_dgsem(equations, ic; flux = flux_ranocha, polydeg = k,
-                                cells = nc, xmin = xmin, xmax = xmax)
-        rows = run_eoc(build, cells; tspan = tspan, tol = 1e-13)
-        prod = entropy_production(build(cells[2])[1])
-        push!(dg, dens(rows))
-        println(io, text_table(rows; title = "DGSEM k=$k (density,ρv,E):",
-                               varnames = ["rho", "rhov", "E"], production = prod))
-        println(io)
-    end
-    write(joinpath(RESULTS, "euler1d_dw_dgsem.tex"),
-          latex_table(merge_rows(dg);
-            caption = "Euler 1D density wave, EC flux differencing, " *
-                      "DGSEM of degrees \$k = 1, 2, 3, 4\$ (density-component \$L^2\$ error and EOC).",
-            label = "tab:euler1d-dw-dgsem",
-            varnames = ["k=$k" for k in degrees]))
 
     # CGSEM k=1,2,3,4 (continuous-Galerkin member of the element-based class)
     cg = Vector{EOCRow}[]
@@ -659,16 +692,17 @@ function convergence_euler_1d()
                                 cells = nc, xmin = xmin, xmax = xmax)
         rows = run_eoc(build, cells; tspan = tspan, tol = 1e-13)
         prod = entropy_production(build(cells[2])[1])
-        push!(cg, dens(rows))
+        push!(cg, fullstate(rows))
         println(io, text_table(rows; title = "CGSEM k=$k (density,ρv,E):",
-                               varnames = ["rho", "rhov", "E"], production = prod))
+                               varnames = ["rho", "rhov", "E"], production = prod,
+                               fullstate_vars = Colon()))
         println(io)
     end
     write(joinpath(RESULTS, "euler1d_dw_cgsem.tex"),
           latex_table(merge_rows(cg);
             caption = "Euler 1D density wave, EC flux differencing, " *
                       "CGSEM operators of degrees \$k = 1, 2, 3, 4\$ " *
-                      "(density-component \$L^2\$ error and EOC).",
+                      "(full-state \$L^2\$ error and EOC).",
             label = "tab:euler1d-dw-cgsem",
             varnames = ["k=$k" for k in degrees]))
 
@@ -680,19 +714,20 @@ function convergence_euler_1d()
     for p in (2, 4, 6)
         build(N) = build_fdsbp(equations, icm; flux = flux_ranocha, accuracy_order = p,
                                N = N, xmin = 0.0, xmax = 2.0, source_terms = srcm)
-        rows = run_eoc(build, Ns; tspan = (0.0, 0.5), tol = 1e-13)
+        rows = run_eoc(build, Ns; tspan = (0.0, 0.5), tol = 1e-14)
         prod = entropy_production(build_fdsbp(equations, icm; flux = flux_ranocha, accuracy_order = p,
                                               N = 64, xmin = 0.0, xmax = 2.0)[1])
-        push!(nl, dens(rows))
+        push!(nl, fullstate(rows))
         println(io, text_table(rows; title = "FD-SBP order $p, manufactured (density,ρv,E):",
                                countname = "N_n",
-                               varnames = ["rho", "rhov", "E"], production = prod))
+                               varnames = ["rho", "rhov", "E"], production = prod,
+                               fullstate_vars = Colon()))
         println(io)
     end
     write(joinpath(RESULTS, "euler1d_manufactured.tex"),
           latex_table(merge_rows(nl);
             caption = "Euler 1D manufactured solution (nonlinear), EC flux differencing, periodic " *
-                      "FD-SBP orders 2, 4, 6 (density-component \$L^2\$ error and EOC).",
+                      "FD-SBP orders 2, 4, 6 (full-state \$L^2\$ error and EOC).",
             label = "tab:euler1d-manufactured", countname = "N_n",
             varnames = ["\\text{order 2}", "\\text{order 4}", "\\text{order 6}"]))
 
@@ -716,8 +751,9 @@ Shallow water (TrixiShallowWater) with flat bathymetry (`b ≡ 0`) in 2D. For a 
 nonconservative topography term vanishes and `flux_wintermeyer_etal` reduces to the full conservative
 SW flux, giving a purely entropy-conservative flux-differencing scheme — matching the analysis
 (state-independent sources only). Genuinely 2D manufactured solution, `T = 0.25`, on `Quad` and `Tri`
-elements. Reports the water-height L2 (= M-norm) EOC and the semidiscrete entropy production (≈ 0 =
-EC). Writes `results/shallowwater_2d_{quad,tri}.tex` and `results/shallowwater.txt`.
+elements. Reports the full-state L2 error of `(h, hu, hv)` (`M`-norm normalized by `|Ω|^{1/2}`) with
+its EOC and the semidiscrete entropy production (≈ 0 = EC). Writes
+`results/shallowwater_2d_{quad,tri}.tex` and `results/shallowwater.txt`.
 """
 function convergence_shallow_water_2d()
     g = 9.81
@@ -759,16 +795,17 @@ function convergence_shallow_water_2d()
     println(io, "Shallow water 2D, FLAT bathymetry, EC flux differencing " *
                 "(flux_wintermeyer_etal). Manufactured solution, T=$T_final.\n")
 
-    for (label, etype, cells) in (("DGSEM (Quad)", Quad(), (4, 8, 16)),
-                                  ("triangular (Tri)", Tri(), (4, 8, 16)))
+    for (label, etype, cells) in (("DGSEM (Quad)", Quad(), (4, 8, 16, 32)),
+                                  ("triangular (Tri)", Tri(), (4, 8, 16, 32)))
         height = Vector{EOCRow}[]
         for k in degrees
             build(nc) = build_sw(etype, k, nc; source_terms = src)
-            rows = run_eoc(build, cells; tspan = (0.0, T_final), tol = 1e-10)
+            rows = run_eoc(build, cells; tspan = (0.0, T_final), tol = 1e-12)
             prod = entropy_production(build_sw(etype, k, cells[2])[1])
-            push!(height, [EOCRow(r.h, r.n, [r.l2[1]], [r.eoc[1]]) for r in rows])
+            push!(height, fullstate(rows; vars = 1:3))   # (h, hu, hv); b ≡ 0 is not evolved
             println(io, text_table(rows; title = "$label, k=$k (h, hu, hv, b):",
-                                   varnames = ["h", "hu", "hv", "b"], production = prod))
+                                   varnames = ["h", "hu", "hv", "b"], production = prod,
+                                   fullstate_vars = 1:3))
             println(io)
         end
         tag = etype isa Tri ? "tri" : "quad"
@@ -776,7 +813,7 @@ function convergence_shallow_water_2d()
               latex_table(merge_rows(height);
                 caption = "Shallow water 2D, flat bathymetry, EC flux differencing, " *
                           "$label operators of degrees \$k = 2, 3, 4\$ " *
-                          "(water-height \$L^2\$ error and EOC).",
+                          "(full-state \$L^2\$ error and EOC).",
                 label = "tab:sw2d-$(tag)", varnames = ["k=$k" for k in degrees]))
     end
 
@@ -796,8 +833,9 @@ end
 Compressible Euler in 2D, manufactured solution (exact with a state-independent source), periodic
 domain `[-1,1]²`, `T = 0.4`. EC flux differencing (`flux_ranocha`) on Cartesian tensor-product `Quad`
 elements (DGSEM, FD-SBP, CGSEM) and on triangular (simplex) `Tri` SBP operators (genuinely
-multidimensional, non-tensor-product). Reports the density-component L2 (= M-norm) EOC and the
-semidiscrete entropy production (≈ 0 = EC). Writes `results/euler2d_*.tex` and the text logs.
+multidimensional, non-tensor-product). Reports the full-state L2 error (`M`-norm normalized by
+`|Ω|^{1/2}`) with its EOC and the semidiscrete entropy production (≈ 0 = EC). Writes
+`results/euler2d_*.tex` and the text logs.
 """
 function convergence_euler_2d()
     equations = CompressibleEulerEquations2D(1.4)
@@ -805,9 +843,9 @@ function convergence_euler_2d()
     src = source_terms_convergence_test
     xmin, xmax = -1.0, 1.0
     tspan = (0.0, 0.4)
-    tol = 1e-10
-    cells = (4, 8, 16)              # element counts per direction (element-based operators)
-    Ns = (8, 16, 32)                # nodes per direction (single periodic FD-SBP block)
+    tol = 1e-12
+    cells = (4, 8, 16, 32)          # element counts per direction (element-based operators)
+    Ns = (8, 16, 32, 64)            # nodes per direction (single periodic FD-SBP block)
     degrees = (1, 2, 3, 4)
     orders = (2, 4, 6)
     degree_names = ["k=$k" for k in degrees]
@@ -826,15 +864,16 @@ function convergence_euler_2d()
         rows = run_eoc(build, cells; tspan = tspan, tol = tol)
         prod = entropy_production(build_dgsem(equations, ic; flux = flux_ranocha, polydeg = k,
                                               cells = cells[2], xmin = xmin, xmax = xmax, ndims = 2)[1])
-        push!(dg, dens(rows))
+        push!(dg, fullstate(rows))
         println(ioc, text_table(rows; title = "DGSEM k=$k (rho,ρu,ρv,E):",
-                                varnames = ["rho", "rhou", "rhov", "E"], production = prod))
+                                varnames = ["rho", "rhou", "rhov", "E"], production = prod,
+                                fullstate_vars = Colon()))
         println(ioc)
     end
     write(joinpath(RESULTS, "euler2d_cartesian_dgsem.tex"),
           latex_table(merge_rows(dg);
             caption = "Euler 2D manufactured solution, EC flux differencing, DGSEM of degrees " *
-                      "\$k = 1, 2, 3, 4\$ on Cartesian \\texttt{Quad} elements (density \$L^2\$ error and EOC).",
+                      "\$k = 1, 2, 3, 4\$ on Cartesian \\texttt{Quad} elements (full-state \$L^2\$ error and EOC).",
             label = "tab:euler2d-dgsem", varnames = degree_names))
 
     # FD-SBP, orders 2/4/6
@@ -845,15 +884,16 @@ function convergence_euler_2d()
         rows = run_eoc(build, Ns; tspan = tspan, tol = tol)
         prod = entropy_production(build_fdsbp(equations, ic; flux = flux_ranocha, accuracy_order = p,
                                               N = Ns[2], xmin = xmin, xmax = xmax, ndims = 2)[1])
-        push!(fd, dens(rows))
+        push!(fd, fullstate(rows))
         println(ioc, text_table(rows; title = "FD-SBP order $p (rho,ρu,ρv,E):", countname = "N_n",
-                                varnames = ["rho", "rhou", "rhov", "E"], production = prod))
+                                varnames = ["rho", "rhou", "rhov", "E"], production = prod,
+                                fullstate_vars = Colon()))
         println(ioc)
     end
     write(joinpath(RESULTS, "euler2d_fdsbp.tex"),
           latex_table(merge_rows(fd);
             caption = "Euler 2D manufactured solution, EC flux differencing, tensor products of periodic " *
-                      "FD-SBP operators of orders 2, 4, 6; density \$L^2\$ error and EOC.",
+                      "FD-SBP operators of orders 2, 4, 6; full-state \$L^2\$ error and EOC.",
             label = "tab:euler2d-fdsbp", countname = "N_n", varnames = order_names))
 
     # CGSEM, degrees 1/2/3/4 (continuous-Galerkin tensor-product elements)
@@ -864,15 +904,16 @@ function convergence_euler_2d()
         rows = run_eoc(build, cells; tspan = tspan, tol = tol)
         prod = entropy_production(build_cgsem(equations, ic; flux = flux_ranocha, polydeg = k,
                                               cells = cells[2], xmin = xmin, xmax = xmax, ndims = 2)[1])
-        push!(cg, dens(rows))
+        push!(cg, fullstate(rows))
         println(ioc, text_table(rows; title = "CGSEM k=$k (rho,ρu,ρv,E):",
-                                varnames = ["rho", "rhou", "rhov", "E"], production = prod))
+                                varnames = ["rho", "rhou", "rhov", "E"], production = prod,
+                                fullstate_vars = Colon()))
         println(ioc)
     end
     write(joinpath(RESULTS, "euler2d_cgsem.tex"),
           latex_table(merge_rows(cg);
             caption = "Euler 2D manufactured solution, EC flux differencing, tensor-product CGSEM " *
-                      "operators of degrees \$k = 1, 2, 3, 4\$; density \$L^2\$ error and EOC.",
+                      "operators of degrees \$k = 1, 2, 3, 4\$; full-state \$L^2\$ error and EOC.",
             label = "tab:euler2d-cgsem", varnames = degree_names))
 
     write(joinpath(RESULTS, "euler2d_cartesian.txt"), String(take!(ioc)))
@@ -888,16 +929,17 @@ function convergence_euler_2d()
         build(nc) = build_tri(equations, ic; flux = flux_ranocha, polydeg = k, cells = nc,
                               xmin = xmin, xmax = xmax, source_terms = src)
         rows = run_eoc(build, cells; tspan = tspan, tol = tol)
-        push!(tri, dens(rows))
+        push!(tri, fullstate(rows))
         println(iot, text_table(rows; title = "triangular SBP k=$k (rho,ρu,ρv,E):",
-                                varnames = ["rho", "rhou", "rhov", "E"], production = prod))
+                                varnames = ["rho", "rhou", "rhov", "E"], production = prod,
+                                fullstate_vars = Colon()))
         println(iot)
     end
     write(joinpath(RESULTS, "euler2d_triangles.txt"), String(take!(iot)))
     write(joinpath(RESULTS, "euler2d_triangles.tex"),
           latex_table(merge_rows(tri);
             caption = "Euler 2D manufactured solution, EC flux differencing on triangular (simplex) SBP " *
-                      "elements of degrees \$k = 1, 2, 3, 4\$ (density \$L^2\$ error and EOC).",
+                      "elements of degrees \$k = 1, 2, 3, 4\$ (full-state \$L^2\$ error and EOC).",
             label = "tab:euler2d-tri", varnames = degree_names))
 
     print(read(joinpath(RESULTS, "euler2d_cartesian.txt"), String))
@@ -1009,11 +1051,12 @@ function convergence_euler_2d_curved()
     curved = Vector{EOCRow}[]
     for k in degrees
         build(nc) = build_curved(nc; polydeg = k, source_terms = source_terms_convergence_test)
-        rows = run_eoc(build, (4, 8, 16); tspan = (0.0, 0.4), tol = 1e-10)
-        push!(curved, dens(rows))
+        rows = run_eoc(build, (4, 8, 16, 32); tspan = (0.0, 0.4), tol = 1e-12)
+        push!(curved, fullstate(rows))
         println(io, text_table(rows; title = "DGSEM k=$k, curved grid (rho,ρu,ρv,E):",
                                varnames = ["rho", "rhou", "rhov", "E"],
-                               production = entropy_production(build_curved(8; polydeg = k)[1])))
+                               production = entropy_production(build_curved(8; polydeg = k)[1]),
+                               fullstate_vars = Colon()))
         println(io)
     end
 
@@ -1021,10 +1064,495 @@ function convergence_euler_2d_curved()
     write(joinpath(RESULTS, "euler2d_curved.tex"),
           latex_table(merge_rows(curved);
             caption = "Euler 2D manufactured solution on a smoothly curved periodic grid, EC flux " *
-                      "differencing, DGSEM of degrees \$k = 2, 3, 4\$ (density \$L^2\$ error and EOC).",
+                      "differencing, DGSEM of degrees \$k = 2, 3, 4\$ (full-state \$L^2\$ error and EOC).",
             label = "tab:euler2d-curved", varnames = ["k=$k" for k in degrees]))
     print(read(joinpath(RESULTS, "euler2d_curved.txt"), String))
     println("convergence_euler_2d_curved done")
+    return nothing
+end
+
+
+#####################################################################
+# Compressible Euler, 1D: positivity without limiting
+
+# (I) Density wave of Gassner, Svärd & Hindenlang (2022, eq. (50)) on [-1, 1]:
+# ρ = 1 + 0.98 sin(2π(x − v t)), v = 0.1, p = 20; exact and source-free, min ρ = 0.02.
+function euler1d_density_wave_small_density(x, t, eq)
+    rho = 1 + 0.98 * sinpi(2 * (x[1] - 0.1 * t))
+    return prim2cons(SVector(rho, 0.1, 20.0), eq)
+end
+
+# (II) Manufactured solution with small density and pressure on [-1, 1], θ = 2π(x − v t):
+# ρ = 1 + 0.98 sin θ, v = 0.1, p = 0.01 (1 + 0.5 sin θ), i.e. min ρ = 0.02 and min p = 0.005 (at the
+# same location). It is exact for the Euler equations with the state-independent source
+# s = ∂ₜu + ∂ₓf(u), which `source_terms_euler1d_small_pressure` evaluates by automatic differentiation.
+function euler1d_small_pressure(x, t, eq)
+    sθ = sinpi(2 * (x[1] - 0.1 * t))
+    return prim2cons(SVector(1 + 0.98 * sθ, 0.1 + zero(sθ), 0.01 * (1 + 0.5 * sθ)), eq)
+end
+
+function source_terms_euler1d_small_pressure(u, x, t, eq)
+    ut = ForwardDiff.derivative(τ -> euler1d_small_pressure(x, τ, eq), t)
+    fx = ForwardDiff.derivative(ξ -> flux(euler1d_small_pressure(SVector(ξ), t, eq), 1, eq), x[1])
+    return ut + fx
+end
+
+"""
+    positivity_run(semi, T; tol, alg)
+
+Integrate the 1D Euler semidiscretization `semi` on `[0, T]` as in `solve_semi` (`RDPK3SpFSAL49` with
+error-based step-size control, `abstol = reltol = tol`) and record the minimum nodal density and the
+range of the nodal pressure over the initial state and the states after all *accepted* steps (rejected
+trial stages are not part of the computed solution), together with the minima of the exact solution at
+the nodes and the same times. A failed solve (unsuccessful return code, e.g. a step size below the
+minimum after repeated rejections of non-finite stages, or a `DomainError`) is reported as a crash at
+the last accepted time `t_end` with its `retcode`. An accepted state with a non-positive or non-finite
+density or pressure without a solver failure throws an error.
+"""
+function positivity_run(semi, T; tol, alg = DEFAULT_ALG)
+    ode = semidiscretize(semi, (0.0, T))
+    mesh, equations, _, _ = Trixi.mesh_equations_solver_cache(semi)
+    x = mesh.md.x
+    exact = semi.initial_condition
+    rho_min = Inf; p_min = Inf; p_max = -Inf
+    rho_min_exact = Inf; p_min_exact = Inf
+    t_accepted = 0.0
+    nonpositive = false
+    function record!(u_ode, t)
+        u = Trixi.wrap_array(u_ode, semi)
+        for i in eachindex(u, x)
+            rho = u[i][1]
+            p = pressure(u[i], equations)
+            (rho > 0 && p > 0 && isfinite(rho) && isfinite(p)) || (nonpositive = true)
+            rho_min = min(rho_min, rho); p_min = min(p_min, p); p_max = max(p_max, p)
+            ue = exact(SVector(x[i]), t, equations)
+            rho_min_exact = min(rho_min_exact, ue[1])
+            p_min_exact = min(p_min_exact, pressure(ue, equations))
+        end
+        t_accepted = t
+        return nothing
+    end
+    record!(ode.u0, first(ode.tspan))
+    # called after every accepted step
+    function affect!(integrator)
+        record!(integrator.u, integrator.t)
+        nonpositive && terminate!(integrator)
+        u_modified!(integrator, false)
+        return nothing
+    end
+    callback = DiscreteCallback((u, t, integrator) -> true, affect!; save_positions = (false, false))
+    retcode = "Success"
+    naccept = 0
+    try
+        sol = solve(ode, alg; abstol = tol, reltol = tol, callback, save_everystep = false,
+                    maxiters = 10^8)
+        retcode = string(sol.retcode)
+        naccept = sol.stats.naccept
+    catch err
+        err isa DomainError || rethrow()
+        retcode = "DomainError"
+    end
+    nonpositive && error("accepted state with non-positive or non-finite density or pressure at ",
+                         "t = $t_accepted without a solver failure")
+    crashed = retcode != "Success"
+    t_end = crashed ? t_accepted : T
+    return (; crashed, t_end, retcode, rho_min, p_min, p_max, rho_min_exact, p_min_exact, naccept)
+end
+
+"""
+    positivity_euler_1d(; T = 5.0, tol = 1e-12)
+
+Positivity of EC flux differencing (`flux_ranocha` in the volume and at interfaces, no dissipation,
+no limiter) for smooth 1D Euler solutions with small density and pressure on `[-1, 1]`:
+(I) the density wave `ρ = 1 + 0.98 sin(2π(x − 0.1 t))`, `v = 0.1`, `p = 20`, and (II) a manufactured
+solution with `ρ = 1 + 0.98 sin θ`, `v = 0.1`, `p = 0.01 (1 + 0.5 sin θ)`, `θ = 2π(x − 0.1 t)`. For
+DGSEM of degrees 2 and 3 refined in the number of elements and the periodic FD-SBP operator of order 4
+refined in the number of nodes, reports the minimum nodal density and pressure over the accepted time
+steps on `[0, T]` (`RDPK3SpFSAL49`, `abstol = reltol = tol`, see `positivity_run`), or the time and
+return code of a solver failure. All runs are repeated with `tol / 10` to check that the temporal error
+does not affect the reported values.
+Writes `results/euler1d_positivity.tex` and `results/euler1d_positivity.txt`.
+"""
+function positivity_euler_1d(; T = 5.0, tol = 1e-12)
+    equations = CompressibleEulerEquations1D(1.4)
+    xmin, xmax = -1.0, 1.0
+    tests = ((ic = euler1d_density_wave_small_density, src = nothing),
+             (ic = euler1d_small_pressure, src = source_terms_euler1d_small_pressure))
+    # For k = 2 the coarsest mesh starts at 4 elements: with 2 elements, the nodes of degree 2 sample
+    # ρ(0, ·) only where sin(2πx) = 0, so the discrete initial density of test (I) is constant.
+    configs = (
+        (name = "DGSEM \$k = 2\$", tag = "DGSEM k=2", count = (4, 8, 16, 32, 64),
+         build = (ic, src, n) -> build_dgsem(equations, ic; flux = flux_ranocha, polydeg = 2, cells = n,
+                                             xmin, xmax, source_terms = src)),
+        (name = "DGSEM \$k = 3\$", tag = "DGSEM k=3", count = (2, 4, 8, 16, 32, 64),
+         build = (ic, src, n) -> build_dgsem(equations, ic; flux = flux_ranocha, polydeg = 3, cells = n,
+                                             xmin, xmax, source_terms = src)),
+        (name = "FD-SBP order 4", tag = "FD-SBP order 4", count = (16, 32, 64, 128, 256),
+         build = (ic, src, n) -> build_fdsbp(equations, ic; flux = flux_ranocha, accuracy_order = 4,
+                                             N = n, xmin, xmax, source_terms = src)))
+
+    io = IOBuffer()
+    println(io, "Euler 1D positivity without limiting, EC flux differencing (flux_ranocha volume and ",
+            "surface flux), T = $T,\nRDPK3SpFSAL49 with abstol = reltol = $tol and a check with ",
+            "abstol = reltol = $(tol / 10).")
+    println(io, "(I)  density wave rho = 1 + 0.98 sin(2π(x − 0.1t)), v = 0.1, p = 20 on [-1, 1]")
+    println(io, "(II) manufactured rho = 1 + 0.98 sin θ, v = 0.1, p = 0.01 (1 + 0.5 sin θ), θ = 2π(x − 0.1t)\n")
+    println(io, "minima over the initial state and all accepted steps; 'crash' = solver failure (retcode) ",
+            "at the last accepted time t")
+    println(io, "rel. diff. = max relative difference of rho_min, p_min (or crash time) between tol and tol/10\n")
+
+    results = Dict{Tuple{Int, Int, Int}, Any}()
+    max_reldiff = 0.0
+    for (c, cfg) in enumerate(configs)
+        println(io, cfg.tag, ":")
+        for (k, test) in enumerate(tests)
+            println(io, "  test ", k == 1 ? "(I)" : "(II)")
+            for n in cfg.count
+                semi, h, _ = cfg.build(test.ic, test.src, n)
+                runtime = @elapsed r = positivity_run(semi, T; tol)
+                semi2, _, _ = cfg.build(test.ic, test.src, n)
+                r2 = positivity_run(semi2, T; tol = tol / 10)
+                r.crashed == r2.crashed ||
+                    error("crash status depends on the tolerance: $(cfg.tag), test $k, n = $n")
+                reldiff = r.crashed ? abs(r.t_end - r2.t_end) / r.t_end :
+                          max(abs(r.rho_min - r2.rho_min) / r.rho_min, abs(r.p_min - r2.p_min) / r.p_min)
+                max_reldiff = max(max_reldiff, reldiff)
+                results[(c, k, n)] = r
+                if r.crashed
+                    line = @sprintf("    n = %4d  h = %.4e  crash t = %.4f (%s)  (tol/10: t = %.4f, %s)",
+                                    n, h, r.t_end, r.retcode, r2.t_end, r2.retcode)
+                else
+                    line = @sprintf("    n = %4d  h = %.4e  rho_min = %.6e  p_min = %.6e  p_max = %.6e",
+                                    n, h, r.rho_min, r.p_min, r.p_max) *
+                           @sprintf("  exact nodal minima: rho %.6e  p %.6e", r.rho_min_exact,
+                                    r.p_min_exact)
+                end
+                println(io, line, @sprintf("  rel. diff. %.1e  accepted steps %d  (%.1f s)", reldiff,
+                                           r.naccept, runtime))
+            end
+        end
+        println(io)
+    end
+    println(io, @sprintf("max relative difference between tol = %g and tol = %g: %.2e", tol, tol / 10,
+                         max_reldiff))
+
+    # LaTeX table: one row per operator and refinement count, columns (I) min ρ, (II) min ρ, min p
+    tex = IOBuffer()
+    println(tex, "\\begin{table}[!htb]")
+    println(tex, "  \\centering")
+    println(tex, "  \\caption{Euler 1D without limiting, EC flux differencing: minimum nodal density ",
+            "and pressure over the accepted time steps on \$[0, $(@sprintf("%g", T))]\$ for ",
+            "(I) the density wave \$\\rho = 1 + 0.98 \\sin(2 \\pi (x - v t))\$, \$v = 0.1\$, \$p = 20\$ ",
+            "and (II) the manufactured solution \$\\rho = 1 + 0.98 \\sin \\theta\$, \$v = 0.1\$, ",
+            "\$p = 0.01 (1 + 0.5 \\sin \\theta)\$, \$\\theta = 2 \\pi (x - v t)\$. ",
+            "The time given is that of the last accepted step. ",
+            "\$N_e\$ is the number of elements (DGSEM) and \$N_n\$ the number of nodes (FD-SBP).}")
+    println(tex, "  \\label{tab:euler1d-positivity}")
+    println(tex, "  \\begin{tabular}{lrccc}")
+    println(tex, "    \\toprule")
+    println(tex, "     & & (I) & \\multicolumn{2}{c}{(II)} \\\\")
+    println(tex, "    operator & \$N_e\$ / \$N_n\$ & \$\\min \\rho\$ & \$\\min \\rho\$ & \$\\min p\$ \\\\")
+    println(tex, "    \\midrule")
+    for (c, cfg) in enumerate(configs)
+        c > 1 && println(tex, "    \\midrule")
+        for (i, n) in enumerate(cfg.count)
+            line = "    " * (i == 1 ? cfg.name : "") * " & $n"
+            for k in eachindex(tests)
+                r = results[(c, k, n)]
+                ncols = k == 1 ? 1 : 2
+                if r.crashed
+                    line *= " & \\multicolumn{$ncols}{c}{crash at \$t = " * @sprintf("%.2f", r.t_end) * "\$}"
+                else
+                    line *= @sprintf(" & %.3e", r.rho_min)
+                    k == 2 && (line *= @sprintf(" & %.3e", r.p_min))
+                end
+            end
+            println(tex, line, " \\\\")
+        end
+    end
+    println(tex, "    \\midrule")
+    println(tex, "    exact & & 2.000e-02 & 2.000e-02 & 5.000e-03 \\\\")
+    println(tex, "    \\bottomrule")
+    println(tex, "  \\end{tabular}")
+    println(tex, "\\end{table}")
+
+    write(joinpath(RESULTS, "euler1d_positivity.txt"), String(take!(io)))
+    write(joinpath(RESULTS, "euler1d_positivity.tex"), String(take!(tex)))
+    print(read(joinpath(RESULTS, "euler1d_positivity.txt"), String))
+    println("positivity_euler_1d done")
+    return nothing
+end
+
+
+#####################################################################
+# Compressible Euler, 1D: discrete relative entropy and nonlinear remainder
+
+"""
+    assembled_fdsbp(accuracy_order, N; xmin, xmax)
+
+Assembled matrices of the periodic FD-SBP operator `D` of `accuracy_order` on `N` nodes: the diagonal
+of the norm matrix `m` (`M = Diagonal(m)`), `Q = M D` (skew-symmetric), its transpose `Qt` as a sparse
+matrix (column `i` of `Qt` holds the nonzeros of row `i` of `Q`), and the nodes `x`.
+"""
+function assembled_fdsbp(accuracy_order, N; xmin, xmax)
+    D = periodic_derivative_operator(derivative_order = 1, accuracy_order = accuracy_order,
+                                     xmin = xmin, xmax = xmax, N = N)
+    m = mass_matrix(D) * ones(N)
+    Q = Diagonal(m) * Matrix(D)
+    maximum(abs, Q + Q') < 1e-12 * maximum(abs, Q) || error("Q is not skew-symmetric")
+    Qt = sparse(Matrix(Q'))
+    droptol!(Qt, 0.0)
+    return (; m, Q, Qt, x = collect(grid(D)), h = (xmax - xmin) / N)
+end
+
+"""
+    rhs_assembled!(du, u, scheme, t)
+
+Flux-differencing semidiscretization `m_i du_i/dt + 2 Σ_j Q_ij f^S(u_i, u_j) = m_i s(t, x_i)` of the
+1D Euler equations with the assembled FD-SBP matrices of `scheme` (see `assembled_fdsbp`), the EC flux
+`flux_ranocha`, and Trixi.jl's `source_terms_convergence_test`. The state `u` is a flat vector of the
+conserved variables at the nodes.
+"""
+function rhs_assembled!(du, u, scheme, t)
+    (; m, Qt, x, equations) = scheme
+    U = reinterpret(SVector{3, eltype(u)}, u)
+    dU = reinterpret(SVector{3, eltype(du)}, du)
+    rows = rowvals(Qt)
+    vals = nonzeros(Qt)
+    for i in eachindex(U, dU, x, m)
+        acc = zero(eltype(U))
+        for k in nzrange(Qt, i)
+            acc += vals[k] * flux_ranocha(U[i], U[rows[k]], 1, equations)
+        end
+        dU[i] = -2 * acc / m[i] +
+                source_terms_convergence_test(U[i], SVector(x[i]), t, equations)
+    end
+    return nothing
+end
+
+# Three-point Gauss--Legendre rule on [0, 1]
+const GAUSS3_NODES = (0.5 - sqrt(15) / 10, 0.5, 0.5 + sqrt(15) / 10)
+const GAUSS3_WEIGHTS = (5 / 18, 8 / 18, 5 / 18)
+
+"""
+    taylor_remainder2(g)
+
+Second-order Taylor remainder `g(1) − g(0) − g'(0) = ∫₀¹ (1 − s) g''(s) ds` of a smooth function
+`g` of one variable, with `g''` from nested forward-mode automatic differentiation and the integral
+from a three-point Gauss--Legendre rule. With `g(s) = U(u + s e)` this is the pointwise relative entropy,
+with `g(s) = f^S(u_i + s e_i, u_j + s e_j)` the flux remainder `r_ij`. Unlike the difference formula,
+it has no cancellation: it stays accurate relative to its size when the remainder (`O(|e|^2)`) is far
+below the rounding error of `g(0)`. The quadrature error is `f⁽⁶⁾(ξ) / 2016000` for some `ξ ∈ (0, 1)`,
+with `f(s) = (1 − s) g''(s)` and `f⁽⁶⁾ = (1 − s) g⁽⁸⁾ − 6 g⁽⁷⁾`. Since `g⁽ᵏ⁾ = O(|e|^k)`, this is
+relative `O(|e|^5)` compared to the remainder `O(|e|^2)`.
+"""
+function taylor_remainder2(g)
+    d2(s) = ForwardDiff.derivative(σ -> ForwardDiff.derivative(g, σ), s)
+    return sum(w * (1 - s) * d2(s) for (s, w) in zip(GAUSS3_NODES, GAUSS3_WEIGHTS))
+end
+
+"""
+    relative_entropy_terms(scheme, uh, t)
+
+For the numerical state `uh` (vector of `SVector`s) at time `t` and the nodal samples `u_i` of the
+exact solution, return the discrete relative entropy `E = Σ_i m_i (U(uh_i) − U(u_i) − w(u_i)ᵀ e_i)`
+(both via `taylor_remainder2` and via the difference formula, `E_diff`), the squared norm
+`e2 = ‖e‖_M^2 = Σ_i m_i |e_i|^2`, and the nonlinear remainder
+`R = Σ_{i,j} (w_i − w_j)ᵀ Q_ij r_ij` with the exact entropy variables `w_i = w(u_i)` and the
+second-order Taylor remainders `r_ij` of `flux_ranocha` around `(u_i, u_j)`.
+"""
+function relative_entropy_terms(scheme, uh, t)
+    (; m, Qt, x, equations) = scheme
+    u = [initial_condition_convergence_test(SVector(xi), t, equations) for xi in x]
+    e = uh .- u
+    w = [cons2entropy(ui, equations) for ui in u]
+    E = sum(m[i] * taylor_remainder2(s -> entropy_math(u[i] + s * e[i], equations))
+            for i in eachindex(m, u, e))
+    E_diff = sum(m[i] * (entropy_math(uh[i], equations) - entropy_math(u[i], equations) -
+                         dot(w[i], e[i])) for i in eachindex(m, u, e))
+    e2 = sum(m[i] * sum(abs2, e[i]) for i in eachindex(m, e))
+    rows = rowvals(Qt)
+    vals = nonzeros(Qt)
+    R = 0.0
+    for i in eachindex(u, e, w)
+        for k in nzrange(Qt, i)
+            j = rows[k]
+            r = taylor_remainder2(s -> flux_ranocha(u[i] + s * e[i], u[j] + s * e[j], 1, equations))
+            R += vals[k] * dot(w[i] - w[j], r)
+        end
+    end
+    return (; E, E_diff, e2, R)
+end
+
+"""
+    relative_entropy_run(accuracy_order, N; T, dt_out, tol)
+
+Solve the 1D Euler manufactured problem of `convergence_euler_1d` (B) (`[0, 2]`, `T = 0.5`) with
+`rhs_assembled!` and `RDPK3SpFSAL49` (`abstol = reltol = tol`), stepping exactly onto the output times
+`0:dt_out:T`. At each output time, return the terms of `relative_entropy_terms` and the norm
+`δ = ‖u_h(tol) − u_h(tol/10)‖_M` of the difference to a second solve with ten times smaller tolerance
+(an estimate of the non-spatial error in `u_h`). Also return the per-variable L2 errors at `T` in
+Trixi.jl's normalization (divided by `|Ω|^{1/2}`).
+"""
+function relative_entropy_run(accuracy_order, N; T = 0.5, dt_out = 0.005, tol = 1e-14)
+    equations = CompressibleEulerEquations1D(1.4)
+    scheme = (; assembled_fdsbp(accuracy_order, N; xmin = 0.0, xmax = 2.0)..., equations)
+    u0 = reduce(vcat, [initial_condition_convergence_test(SVector(xi), 0.0, equations)
+                       for xi in scheme.x])
+    ts = collect(range(0.0, T, step = dt_out))
+    prob = ODEProblem(rhs_assembled!, u0, (0.0, T), scheme)
+    sols = [solve(prob, RDPK3SpFSAL49(); abstol = τ, reltol = τ, saveat = ts, tstops = ts,
+                  maxiters = 10^8) for τ in (tol, tol / 10)]
+    all(sol -> sol.t ≈ ts, sols) || error("solution not saved at the output times")
+    terms = map(eachindex(ts)) do n
+        uh = collect(reinterpret(SVector{3, Float64}, sols[1].u[n]))
+        uh_ref = reinterpret(SVector{3, Float64}, sols[2].u[n])
+        δ = sqrt(sum(scheme.m[i] * sum(abs2, uh[i] - uh_ref[i]) for i in eachindex(uh)))
+        return (; relative_entropy_terms(scheme, uh, ts[n])..., δ)
+    end
+    uT = reinterpret(SVector{3, Float64}, sols[1].u[end])
+    eT = [uT[i] - initial_condition_convergence_test(SVector(scheme.x[i]), T, equations)
+          for i in eachindex(uT)]
+    l2 = [sqrt(sum(scheme.m[i] * eT[i][k]^2 for i in eachindex(eT)) / sum(scheme.m)) for k in 1:3]
+    return (; ts, terms, l2, h = scheme.h)
+end
+
+"""
+    relative_entropy_diagnostics_euler_1d()
+
+Discrete relative entropy and nonlinear remainder for the 1D Euler manufactured solution of
+`convergence_euler_1d` (B) (`ρ = ρv = 2 + 0.1 sin(π(x − t))`, `ρe = ρ^2` on `[0, 2]`, `T = 0.5`),
+discretized with periodic FD-SBP operators of orders 2, 4, 6 assembled as matrices (`rhs_assembled!`).
+(a) Consistency check: the per-variable L2 errors at `T` are compared with Trixi.jl's (`build_fdsbp`).
+(b) The relative entropy `E_h(T)` and `‖e(T)‖_M^2` against `h` (figure
+`results/euler1d_relative_entropy.pdf`).
+(c) The ratio `|Σ_{i,j} (w_i − w_j)ᵀ Q_ij r_ij| / E_h` of the structural remainder bound, and the ratio
+`E_h / ‖e‖_M^2`, at the output times `t = 0.005, 0.01, …, 0.5`. Output times enter the maxima only if
+the non-spatial error estimate satisfies `δ ≤ 0.01 ‖e‖_M` (`E_h(0) = 0` for nodal initial data, and
+at early times on fine meshes `e` is not yet resolved against the temporal and rounding errors).
+Writes `results/euler1d_remainder_ratio.tex`, `results/euler1d_relative_entropy.pdf`, and
+`results/euler1d_relative_entropy.txt`.
+"""
+function relative_entropy_diagnostics_euler_1d()
+    equations = CompressibleEulerEquations1D(1.4)
+    orders = (2, 4, 6)
+    Ns = (16, 32, 64, 128)
+    T = 0.5
+    io = IOBuffer()
+    println(io, "Euler 1D manufactured solution (convergence_euler_1d (B)), T = $T, assembled periodic ",
+            "FD-SBP matrices,\nflux_ranocha, entropy U = entropy_math = -rho s/(gamma-1), w = cons2entropy, ",
+            "RDPK3SpFSAL49 with tol = 1e-14\n(output times 0:0.005:0.5 hit exactly; non-spatial error ",
+            "estimate delta from a second solve with tol = 1e-15).\n",
+            "Consistency check: Trixi.jl (build_fdsbp, DGMulti) solved with tol = 1e-15.\n")
+
+    results = Dict{Tuple{Int, Int}, Any}()
+    for p in orders, N in Ns
+        runtime = @elapsed results[(p, N)] = relative_entropy_run(p, N; T)
+        r = results[(p, N)]
+        # consistency check against Trixi.jl's DGMulti FD-SBP implementation
+        semi, _, _ = build_fdsbp(equations, initial_condition_convergence_test; flux = flux_ranocha,
+                                 accuracy_order = p, N = N, xmin = 0.0, xmax = 2.0,
+                                 source_terms = source_terms_convergence_test)
+        l2_trixi = l2_error(semi, solve_semi(semi, (0.0, T); tol = 1e-15))
+        reldiff = maximum(abs.(r.l2 .- l2_trixi) ./ l2_trixi)
+        println(io, @sprintf("order %d, N = %3d: L2 (rho, rhov, E) assembled = %.6e %.6e %.6e, ",
+                             p, N, r.l2...),
+                @sprintf("Trixi = %.6e %.6e %.6e, max rel. diff. %.1e  (%.1f s)",
+                         l2_trixi..., reldiff, runtime))
+    end
+    println(io)
+    println(io, "Columns: E_h, |e|_M^2, |R| = |sum_ij (w_i - w_j)^T Q_ij r_ij| at T; max |R|/E_h and min/max ",
+            "E_h/|e|_M^2 over the #t admissible output times\n(t > 0, E_h > 0, delta <= 0.01 |e|_M); ",
+            "max relE = max relative difference between E_h from the cancellation-free formula and from\n",
+            "the difference formula U(u_h) - U(u) - w(u)^T e (large values: cancellation in the latter).\n")
+
+    # (c) ratios over the admissible output times
+    ratio_rows = Vector{EOCRow}[]
+    for p in orders
+        rows = EOCRow[]
+        println(io, "order $p:")
+        println(io, @sprintf("  %4s %10s | %11s %11s %11s | %9s %9s %9s %5s | %11s",
+                             "N", "h", "E_h(T)", "|e(T)|_M^2", "|R(T)|", "max R/E", "min E/e2",
+                             "max E/e2", "#t", "max relE"))
+        for N in Ns
+            r = results[(p, N)]
+            ok = [n > 1 && tm.E > 0 && tm.δ <= 0.01 * sqrt(tm.e2) for (n, tm) in enumerate(r.terms)]
+            any(ok) || error("no admissible output time for order $p, N = $N")
+            adm = r.terms[ok]
+            ratio = maximum(abs(tm.R) / tm.E for tm in adm)
+            equiv = [tm.E / tm.e2 for tm in adm]
+            # agreement of the cancellation-free relative entropy with the difference formula
+            relE = maximum(abs(tm.E - tm.E_diff) / tm.E for tm in adm)
+            fin = r.terms[end]
+            println(io, @sprintf("  %4d %10.4e | %11.4e %11.4e %11.4e | %9.4f %9.4f %9.4f %5d | %11.2e",
+                                 N, r.h, fin.E, fin.e2, abs(fin.R), ratio, minimum(equiv),
+                                 maximum(equiv), count(ok), relE))
+            push!(rows, EOCRow(r.h, N, [ratio, maximum(equiv)], [NaN, NaN]))
+        end
+        # slopes of E_h(T) and ‖e(T)‖_M^2 between successive meshes
+        for k in 2:length(Ns)
+            a, b = results[(p, Ns[k - 1])], results[(p, Ns[k])]
+            sE = log(a.terms[end].E / b.terms[end].E) / log(a.h / b.h)
+            se = log(a.terms[end].e2 / b.terms[end].e2) / log(a.h / b.h)
+            println(io, @sprintf("  slopes N = %3d -> %3d: E_h(T) %.2f, |e(T)|_M^2 %.2f",
+                                 Ns[k - 1], Ns[k], sE, se))
+        end
+        println(io)
+        push!(ratio_rows, rows)
+    end
+
+    # table: for each order, max_t |R| / E_h and max_t E_h / ‖e‖_M^2
+    tex = IOBuffer()
+    println(tex, "\\begin{table}[!htb]")
+    println(tex, "  \\centering")
+    println(tex, "  \\caption{Euler 1D manufactured solution, EC flux differencing with periodic FD-SBP ",
+            "operators of orders 2, 4, 6: maxima over the output times \$t \\in (0, 0.5]\$ of the ratio ",
+            "\$|\\sum_{i,j} (\\wsol_i - \\wsol_j)^T Q_{ij} r_{ij}| / E_h\$ of the nonlinear remainder and the ",
+            "relative entropy, and of \$E_h / \\|\\vnum - \\vsol\\|_M^2\$.}")
+    println(tex, "  \\label{tab:euler1d-remainder-ratio}")
+    println(tex, "  \\begin{tabular}{cc", repeat("cc", length(orders)), "}")
+    println(tex, "    \\toprule")
+    println(tex, "    \$h\$ & \$N_n\$", join(" & \\multicolumn{2}{c}{order $p}" for p in orders), " \\\\")
+    println(tex, "     & ", repeat(" & ratio & \$E_h / \\|\\vnum - \\vsol\\|_M^2\$", length(orders)), " \\\\")
+    println(tex, "    \\midrule")
+    for (i, N) in enumerate(Ns)
+        line = @sprintf("    %.3e & %d", ratio_rows[1][i].h, N)
+        for rows in ratio_rows
+            line *= @sprintf(" & %.3f & %.3f", rows[i].l2[1], rows[i].l2[2])
+        end
+        println(tex, line, " \\\\")
+    end
+    println(tex, "    \\bottomrule")
+    println(tex, "  \\end{tabular}")
+    println(tex, "\\end{table}")
+
+    # (b) figure: E_h(T) and ‖e(T)‖_M^2 against h
+    hs = [results[(orders[1], N)].h for N in Ns]
+    # Color encodes the order, line style and marker the error measure; the legend lists the
+    # two attributes separately instead of all combinations.
+    fig = Figure(size = (920, 437))
+    ax = Axis(fig[1, 1]; xscale = log10, yscale = log10, xlabel = L"h",
+              ylabel = L"\text{error measure at } t = %$T",
+              xticks = (hs, [L"2^{%$(round(Int, log2(h)))}" for h in hs]))
+    colors = CairoMakie.Makie.wong_colors()
+    measures = ((key = :e2, linestyle = :solid, marker = :circle, label = L"\Vert \mathbf{u}^h - \mathbf{u} \Vert_M^2"),
+                (key = :E, linestyle = :dash, marker = :xcross, label = L"E_h"))
+    for (c, p) in enumerate(orders), m in measures
+        values = [getproperty(results[(p, N)].terms[end], m.key) for N in Ns]
+        scatterlines!(ax, hs, values; color = colors[c], linestyle = m.linestyle, marker = m.marker)
+    end
+    order_entries = [LineElement(; color = colors[c], linestyle = :solid) for c in eachindex(orders)]
+    measure_entries = [[LineElement(; color = :black, linestyle = m.linestyle),
+                        MarkerElement(; color = :black, marker = m.marker)] for m in measures]
+    Legend(fig[1, 2], vcat(order_entries, measure_entries),
+           vcat([L"\text{order } %$p" for p in orders], [m.label for m in measures]);
+           framevisible = false, patchsize = (40, 20))
+    save(joinpath(RESULTS, "euler1d_relative_entropy.pdf"), fig)
+
+    write(joinpath(RESULTS, "euler1d_relative_entropy.txt"), String(take!(io)))
+    write(joinpath(RESULTS, "euler1d_remainder_ratio.tex"), String(take!(tex)))
+    print(read(joinpath(RESULTS, "euler1d_relative_entropy.txt"), String))
+    println("relative_entropy_diagnostics_euler_1d done")
     return nothing
 end
 
@@ -1045,6 +1573,8 @@ function run_all()
     convergence_shallow_water_2d()
     convergence_euler_2d()
     convergence_euler_2d_curved()
+    positivity_euler_1d()
+    relative_entropy_diagnostics_euler_1d()
     println("\nAll experiments complete; see results/*.tex and results/*.txt.")
     return nothing
 end

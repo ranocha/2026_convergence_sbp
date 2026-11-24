@@ -1,12 +1,18 @@
 [deps]
+CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
+ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 OrdinaryDiffEqLowStorageRK = "b0944070-b475-4768-8dec-fb6eb410534d"
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
+SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
 StartUpDG = "472ebc20-7c99-4d4b-9470-8fde4e9faa0f"
 SummationByPartsOperators = "9f78cca6-572e-554e-b819-917d2f1cf240"
 Trixi = "a7f1ee26-1774-49b1-8366-f1abc58fbfcb"
 TrixiShallowWater = "804cb1fc-5b08-4398-a671-a789bfe091b3"
 
 [compat]
+CairoMakie = "0.15"
+ForwardDiff = "0.10.36, 1"
 OrdinaryDiffEqLowStorageRK = "3"
 StartUpDG = "1"
 SummationByPartsOperators = "0.5.96"

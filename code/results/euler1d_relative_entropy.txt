@@ -1,0 +1,52 @@
+Euler 1D manufactured solution (convergence_euler_1d (B)), T = 0.5, assembled periodic FD-SBP matrices,
+flux_ranocha, entropy U = entropy_math = -rho s/(gamma-1), w = cons2entropy, RDPK3SpFSAL49 with tol = 1e-14
+(output times 0:0.005:0.5 hit exactly; non-spatial error estimate delta from a second solve with tol = 1e-15).
+Consistency check: Trixi.jl (build_fdsbp, DGMulti) solved with tol = 1e-15.
+
+order 2, N =  16: L2 (rho, rhov, E) assembled = 2.972300e-03 6.690839e-03 1.408663e-02, Trixi = 2.972300e-03 6.690839e-03 1.408663e-02, max rel. diff. 1.1e-12  (1.4 s)
+order 2, N =  32: L2 (rho, rhov, E) assembled = 7.447332e-04 1.673385e-03 3.514924e-03, Trixi = 7.447332e-04 1.673385e-03 3.514924e-03, max rel. diff. 1.1e-11  (0.0 s)
+order 2, N =  64: L2 (rho, rhov, E) assembled = 1.862727e-04 4.183644e-04 8.782391e-04, Trixi = 1.862727e-04 4.183644e-04 8.782391e-04, max rel. diff. 5.3e-11  (0.0 s)
+order 2, N = 128: L2 (rho, rhov, E) assembled = 4.657354e-05 1.045919e-04 2.195279e-04, Trixi = 4.657354e-05 1.045919e-04 2.195279e-04, max rel. diff. 1.8e-10  (0.1 s)
+order 4, N =  16: L2 (rho, rhov, E) assembled = 9.725118e-05 2.053553e-04 4.373248e-04, Trixi = 9.725118e-05 2.053553e-04 4.373248e-04, max rel. diff. 5.4e-11  (0.0 s)
+order 4, N =  32: L2 (rho, rhov, E) assembled = 6.195950e-06 1.301991e-05 2.774999e-05, Trixi = 6.195950e-06 1.301991e-05 2.774999e-05, max rel. diff. 1.3e-09  (0.0 s)
+order 4, N =  64: L2 (rho, rhov, E) assembled = 3.892208e-07 8.167736e-07 1.741298e-06, Trixi = 3.892208e-07 8.167736e-07 1.741298e-06, max rel. diff. 1.7e-08  (0.1 s)
+order 4, N = 128: L2 (rho, rhov, E) assembled = 2.435775e-08 5.109631e-08 1.089411e-07, Trixi = 2.435775e-08 5.109630e-08 1.089411e-07, max rel. diff. 2.9e-07  (0.1 s)
+order 6, N =  16: L2 (rho, rhov, E) assembled = 5.724975e-06 7.990265e-06 1.876236e-05, Trixi = 5.724975e-06 7.990265e-06 1.876236e-05, max rel. diff. 1.7e-09  (0.0 s)
+order 6, N =  32: L2 (rho, rhov, E) assembled = 9.628240e-08 1.305454e-07 3.091805e-07, Trixi = 9.628239e-08 1.305454e-07 3.091804e-07, max rel. diff. 1.6e-07  (0.0 s)
+order 6, N =  64: L2 (rho, rhov, E) assembled = 1.532927e-09 2.063641e-09 4.898027e-09, Trixi = 1.532926e-09 2.063627e-09 4.898008e-09, max rel. diff. 7.0e-06  (0.1 s)
+order 6, N = 128: L2 (rho, rhov, E) assembled = 2.407653e-11 3.236635e-11 7.684335e-11, Trixi = 2.406792e-11 3.235132e-11 7.680899e-11, max rel. diff. 4.6e-04  (0.1 s)
+
+Columns: E_h, |e|_M^2, |R| = |sum_ij (w_i - w_j)^T Q_ij r_ij| at T; max |R|/E_h and min/max E_h/|e|_M^2 over the #t admissible output times
+(t > 0, E_h > 0, delta <= 0.01 |e|_M); max relE = max relative difference between E_h from the cancellation-free formula and from
+the difference formula U(u_h) - U(u) - w(u)^T e (large values: cancellation in the latter).
+
+order 2:
+     N          h |      E_h(T)  |e(T)|_M^2      |R(T)| |   max R/E  min E/e2  max E/e2    #t |    max relE
+    16 1.2500e-01 |  3.1013e-05  5.0407e-04  6.9795e-07 |    0.0225    0.0606    0.0615   100 |    1.28e-07
+    32 6.2500e-02 |  1.9414e-06  3.1419e-05  5.0888e-08 |    0.0262    0.0606    0.0618   100 |    2.99e-07
+    64 3.1250e-02 |  1.2138e-07  1.9621e-06  3.2861e-09 |    0.0271    0.0606    0.0619   100 |    3.24e-06
+   128 1.5625e-02 |  7.5865e-09  1.2260e-07  2.0698e-10 |    0.0273    0.0607    0.0619   100 |    1.63e-05
+  slopes N =  16 ->  32: E_h(T) 4.00, |e(T)|_M^2 4.00
+  slopes N =  32 ->  64: E_h(T) 4.00, |e(T)|_M^2 4.00
+  slopes N =  64 -> 128: E_h(T) 4.00, |e(T)|_M^2 4.00
+
+order 4:
+     N          h |      E_h(T)  |e(T)|_M^2      |R(T)| |   max R/E  min E/e2  max E/e2    #t |    max relE
+    16 1.2500e-01 |  2.9320e-08  4.8576e-07  8.3559e-10 |    0.0285    0.0601    0.0632   100 |    1.00e-04
+    32 6.2500e-02 |  1.1802e-10  1.9559e-09  3.5386e-12 |    0.0300    0.0600    0.0634   100 |    2.27e-02
+    64 3.1250e-02 |  4.6453e-13  7.7015e-12  1.3984e-14 |    0.0301    0.0600    0.0635   100 |    5.60e-01
+   128 1.5625e-02 |  1.8180e-15  3.0145e-14  5.4754e-17 |    0.0301    0.0600    0.0635   100 |    2.68e+02
+  slopes N =  16 ->  32: E_h(T) 7.96, |e(T)|_M^2 7.96
+  slopes N =  32 ->  64: E_h(T) 7.99, |e(T)|_M^2 7.99
+  slopes N =  64 -> 128: E_h(T) 8.00, |e(T)|_M^2 8.00
+
+order 6:
+     N          h |      E_h(T)  |e(T)|_M^2      |R(T)| |   max R/E  min E/e2  max E/e2    #t |    max relE
+    16 1.2500e-01 |  4.7619e-11  8.9729e-10  1.3829e-12 |    0.0291    0.0531    0.1031   100 |    9.13e-03
+    32 6.2500e-02 |  1.2821e-14  2.4381e-13  3.7129e-16 |    0.0291    0.0526    0.1085   100 |    2.40e+01
+    64 3.1250e-02 |  3.2102e-18  6.1198e-17  9.2506e-20 |    0.0290    0.0525    0.1099   100 |    2.49e+05
+   128 1.5625e-02 |  7.8987e-22  1.5064e-20  2.2795e-23 |    0.0290    0.0524    0.1102   100 |    1.89e+08
+  slopes N =  16 ->  32: E_h(T) 11.86, |e(T)|_M^2 11.85
+  slopes N =  32 ->  64: E_h(T) 11.96, |e(T)|_M^2 11.96
+  slopes N =  64 -> 128: E_h(T) 11.99, |e(T)|_M^2 11.99
+

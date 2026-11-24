@@ -1,16 +1,16 @@
 \begin{table}[!htb]
   \centering
-  \caption{Euler 1D manufactured solution (nonlinear), EC flux differencing, periodic FD-SBP orders 2, 4, 6 (density-component $L^2$ error and EOC).}
+  \caption{Euler 1D manufactured solution (nonlinear), EC flux differencing, periodic FD-SBP orders 2, 4, 6 (full-state $L^2$ error and EOC).}
   \label{tab:euler1d-manufactured}
   \begin{tabular}{cccccccc}
     \toprule
     $h$ & $N_n$ & \multicolumn{2}{c}{$\text{order 2}$} & \multicolumn{2}{c}{$\text{order 4}$} & \multicolumn{2}{c}{$\text{order 6}$} \\
      &  & $L^2$ & EOC & $L^2$ & EOC & $L^2$ & EOC \\
     \midrule
-    1.250e-01 & 16 & 2.972e-03 & --- & 9.725e-05 & --- & 5.725e-06 & --- \\
-    6.250e-02 & 32 & 7.447e-04 & 2.00 & 6.196e-06 & 3.97 & 9.628e-08 & 5.89 \\
-    3.125e-02 & 64 & 1.863e-04 & 2.00 & 3.892e-07 & 3.99 & 1.533e-09 & 5.97 \\
-    1.562e-02 & 128 & 4.657e-05 & 2.00 & 2.436e-08 & 4.00 & 2.445e-11 & 5.97 \\
+    1.250e-01 & 16 & 1.588e-02 & --- & 4.928e-04 & --- & 2.118e-05 & --- \\
+    6.250e-02 & 32 & 3.964e-03 & 2.00 & 3.127e-05 & 3.98 & 3.491e-07 & 5.92 \\
+    3.125e-02 & 64 & 9.905e-04 & 2.00 & 1.962e-06 & 3.99 & 5.532e-09 & 5.98 \\
+    1.562e-02 & 128 & 2.476e-04 & 2.00 & 1.228e-07 & 4.00 & 8.694e-11 & 5.99 \\
     \bottomrule
   \end{tabular}
 \end{table}

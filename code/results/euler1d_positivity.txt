@@ -1,0 +1,53 @@
+Euler 1D positivity without limiting, EC flux differencing (flux_ranocha volume and surface flux), T = 5.0,
+RDPK3SpFSAL49 with abstol = reltol = 1.0e-12 and a check with abstol = reltol = 1.0e-13.
+(I)  density wave rho = 1 + 0.98 sin(2π(x − 0.1t)), v = 0.1, p = 20 on [-1, 1]
+(II) manufactured rho = 1 + 0.98 sin θ, v = 0.1, p = 0.01 (1 + 0.5 sin θ), θ = 2π(x − 0.1t)
+
+minima over the initial state and all accepted steps; 'crash' = solver failure (retcode) at the last accepted time t
+rel. diff. = max relative difference of rho_min, p_min (or crash time) between tol and tol/10
+
+DGSEM k=2:
+  test (I)
+    n =    4  h = 5.0000e-01  crash t = 1.4341 (DtNaN)  (tol/10: t = 1.4341, DtNaN)  rel. diff. 5.3e-06  accepted steps 374  (2.8 s)
+    n =    8  h = 2.5000e-01  rho_min = 9.226883e-03  p_min = 2.000000e+01  p_max = 2.000000e+01  exact nodal minima: rho 2.000000e-02  p 2.000000e+01  rel. diff. 3.8e-06  accepted steps 727  (0.2 s)
+    n =   16  h = 1.2500e-01  rho_min = 1.752252e-02  p_min = 2.000000e+01  p_max = 2.000000e+01  exact nodal minima: rho 2.000000e-02  p 2.000000e+01  rel. diff. 2.7e-05  accepted steps 912  (0.5 s)
+    n =   32  h = 6.2500e-02  rho_min = 1.862196e-02  p_min = 2.000000e+01  p_max = 2.000000e+01  exact nodal minima: rho 2.000000e-02  p 2.000000e+01  rel. diff. 5.7e-06  accepted steps 2141  (2.2 s)
+    n =   64  h = 3.1250e-02  rho_min = 1.968073e-02  p_min = 2.000000e+01  p_max = 2.000000e+01  exact nodal minima: rho 2.000000e-02  p 2.000000e+01  rel. diff. 2.0e-06  accepted steps 4990  (10.4 s)
+  test (II)
+    n =    4  h = 5.0000e-01  crash t = 2.1620 (DtNaN)  (tol/10: t = 2.1620, DtNaN)  rel. diff. 8.7e-12  accepted steps 658  (1.0 s)
+    n =    8  h = 2.5000e-01  rho_min = 1.048247e-02  p_min = 4.576948e-03  p_max = 1.547397e-02  exact nodal minima: rho 2.000000e-02  p 5.000000e-03  rel. diff. 1.1e-05  accepted steps 916  (0.3 s)
+    n =   16  h = 1.2500e-01  rho_min = 1.755448e-02  p_min = 4.876563e-03  p_max = 1.510412e-02  exact nodal minima: rho 2.000000e-02  p 5.000000e-03  rel. diff. 3.0e-05  accepted steps 1017  (0.5 s)
+    n =   32  h = 6.2500e-02  rho_min = 1.848647e-02  p_min = 4.979038e-03  p_max = 1.501605e-02  exact nodal minima: rho 2.000000e-02  p 5.000000e-03  rel. diff. 4.5e-06  accepted steps 1130  (1.2 s)
+    n =   64  h = 3.1250e-02  rho_min = 1.967179e-02  p_min = 4.997026e-03  p_max = 1.500189e-02  exact nodal minima: rho 2.000000e-02  p 5.000000e-03  rel. diff. 1.0e-05  accepted steps 1373  (2.8 s)
+
+DGSEM k=3:
+  test (I)
+    n =    2  h = 1.0000e+00  crash t = 0.9722 (DtNaN)  (tol/10: t = 0.9722, DtNaN)  rel. diff. 3.1e-06  accepted steps 386  (0.0 s)
+    n =    4  h = 5.0000e-01  rho_min = 7.516972e-02  p_min = 2.000000e+01  p_max = 2.000000e+01  exact nodal minima: rho 2.000002e-02  p 2.000000e+01  rel. diff. 7.0e-08  accepted steps 567  (0.1 s)
+    n =    8  h = 2.5000e-01  rho_min = 1.854106e-02  p_min = 2.000000e+01  p_max = 2.000000e+01  exact nodal minima: rho 2.000000e-02  p 2.000000e+01  rel. diff. 3.3e-05  accepted steps 781  (0.3 s)
+    n =   16  h = 1.2500e-01  rho_min = 1.978913e-02  p_min = 2.000000e+01  p_max = 2.000000e+01  exact nodal minima: rho 2.000000e-02  p 2.000000e+01  rel. diff. 5.0e-07  accepted steps 1759  (1.2 s)
+    n =   32  h = 6.2500e-02  rho_min = 1.999784e-02  p_min = 2.000000e+01  p_max = 2.000000e+01  exact nodal minima: rho 2.000000e-02  p 2.000000e+01  rel. diff. 8.7e-07  accepted steps 4261  (6.0 s)
+    n =   64  h = 3.1250e-02  rho_min = 1.998038e-02  p_min = 2.000000e+01  p_max = 2.000000e+01  exact nodal minima: rho 2.000000e-02  p 2.000000e+01  rel. diff. 5.8e-07  accepted steps 9564  (26.8 s)
+  test (II)
+    n =    2  h = 1.0000e+00  crash t = 1.7206 (DtNaN)  (tol/10: t = 1.7206, DtNaN)  rel. diff. 1.0e-11  accepted steps 702  (0.1 s)
+    n =    4  h = 5.0000e-01  rho_min = 7.244507e-02  p_min = 4.310053e-03  p_max = 1.572863e-02  exact nodal minima: rho 2.000053e-02  p 5.000003e-03  rel. diff. 1.9e-05  accepted steps 700  (0.1 s)
+    n =    8  h = 2.5000e-01  rho_min = 1.847969e-02  p_min = 4.650936e-03  p_max = 1.516320e-02  exact nodal minima: rho 2.000000e-02  p 5.000000e-03  rel. diff. 9.2e-06  accepted steps 1018  (0.4 s)
+    n =   16  h = 1.2500e-01  rho_min = 1.978809e-02  p_min = 4.964228e-03  p_max = 1.505059e-02  exact nodal minima: rho 2.000000e-02  p 5.000000e-03  rel. diff. 1.1e-05  accepted steps 1217  (0.9 s)
+    n =   32  h = 6.2500e-02  rho_min = 1.999784e-02  p_min = 4.991912e-03  p_max = 1.500672e-02  exact nodal minima: rho 2.000000e-02  p 5.000000e-03  rel. diff. 7.7e-07  accepted steps 1257  (1.7 s)
+    n =   64  h = 3.1250e-02  rho_min = 1.998033e-02  p_min = 4.999749e-03  p_max = 1.500060e-02  exact nodal minima: rho 2.000000e-02  p 5.000000e-03  rel. diff. 5.0e-06  accepted steps 1220  (3.3 s)
+
+FD-SBP order 4:
+  test (I)
+    n =   16  h = 1.2500e-01  rho_min = 2.000000e-02  p_min = 2.000000e+01  p_max = 2.000000e+01  exact nodal minima: rho 2.000000e-02  p 2.000000e+01  rel. diff. 7.0e-14  accepted steps 487  (1.4 s)
+    n =   32  h = 6.2500e-02  rho_min = 2.000000e-02  p_min = 2.000000e+01  p_max = 2.000000e+01  exact nodal minima: rho 2.000000e-02  p 2.000000e+01  rel. diff. 8.3e-14  accepted steps 591  (0.2 s)
+    n =   64  h = 3.1250e-02  rho_min = 2.000000e-02  p_min = 2.000000e+01  p_max = 2.000000e+01  exact nodal minima: rho 2.000000e-02  p 2.000000e+01  rel. diff. 1.7e-10  accepted steps 1095  (0.7 s)
+    n =  128  h = 1.5625e-02  rho_min = 2.000000e-02  p_min = 2.000000e+01  p_max = 2.000000e+01  exact nodal minima: rho 2.000000e-02  p 2.000000e+01  rel. diff. 2.6e-10  accepted steps 2522  (3.3 s)
+    n =  256  h = 7.8125e-03  rho_min = 2.000000e-02  p_min = 2.000000e+01  p_max = 2.000000e+01  exact nodal minima: rho 2.000000e-02  p 2.000000e+01  rel. diff. 4.1e-10  accepted steps 5610  (14.7 s)
+  test (II)
+    n =   16  h = 1.2500e-01  rho_min = 2.000000e-02  p_min = 4.738455e-03  p_max = 1.515349e-02  exact nodal minima: rho 2.000000e-02  p 5.000000e-03  rel. diff. 2.3e-07  accepted steps 508  (0.8 s)
+    n =   32  h = 6.2500e-02  rho_min = 2.000000e-02  p_min = 4.959368e-03  p_max = 1.505068e-02  exact nodal minima: rho 2.000000e-02  p 5.000000e-03  rel. diff. 5.0e-07  accepted steps 607  (0.2 s)
+    n =   64  h = 3.1250e-02  rho_min = 2.000000e-02  p_min = 4.995039e-03  p_max = 1.500240e-02  exact nodal minima: rho 2.000000e-02  p 5.000000e-03  rel. diff. 3.0e-06  accepted steps 649  (0.4 s)
+    n =  128  h = 1.5625e-02  rho_min = 2.000000e-02  p_min = 4.999881e-03  p_max = 1.500010e-02  exact nodal minima: rho 2.000000e-02  p 5.000000e-03  rel. diff. 1.6e-07  accepted steps 633  (0.9 s)
+    n =  256  h = 7.8125e-03  rho_min = 2.000000e-02  p_min = 4.999997e-03  p_max = 1.500000e-02  exact nodal minima: rho 2.000000e-02  p 5.000000e-03  rel. diff. 1.6e-07  accepted steps 544  (1.5 s)
+
+max relative difference between tol = 1e-12 and tol = 1e-13: 3.26e-05

@@ -1,0 +1,16 @@
+\begin{table}[!htb]
+  \centering
+  \caption{Euler 1D manufactured solution, EC flux differencing with periodic FD-SBP operators of orders 2, 4, 6: maxima over the output times $t \in (0, 0.5]$ of the ratio $|\sum_{i,j} (\wsol_i - \wsol_j)^T Q_{ij} r_{ij}| / E_h$ of the nonlinear remainder and the relative entropy, and of $E_h / \|\vnum - \vsol\|_M^2$.}
+  \label{tab:euler1d-remainder-ratio}
+  \begin{tabular}{cccccccc}
+    \toprule
+    $h$ & $N_n$ & \multicolumn{2}{c}{order 2} & \multicolumn{2}{c}{order 4} & \multicolumn{2}{c}{order 6} \\
+     &  & ratio & $E_h / \|\vnum - \vsol\|_M^2$ & ratio & $E_h / \|\vnum - \vsol\|_M^2$ & ratio & $E_h / \|\vnum - \vsol\|_M^2$ \\
+    \midrule
+    1.250e-01 & 16 & 0.023 & 0.062 & 0.028 & 0.063 & 0.029 & 0.103 \\
+    6.250e-02 & 32 & 0.026 & 0.062 & 0.030 & 0.063 & 0.029 & 0.108 \\
+    3.125e-02 & 64 & 0.027 & 0.062 & 0.030 & 0.063 & 0.029 & 0.110 \\
+    1.562e-02 & 128 & 0.027 & 0.062 & 0.030 & 0.064 & 0.029 & 0.110 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

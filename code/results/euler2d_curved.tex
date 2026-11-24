@@ -1,15 +1,16 @@
 \begin{table}[!htb]
   \centering
-  \caption{Euler 2D manufactured solution on a smoothly curved periodic grid, EC flux differencing, DGSEM of degrees $k = 2, 3, 4$ (density $L^2$ error and EOC).}
+  \caption{Euler 2D manufactured solution on a smoothly curved periodic grid, EC flux differencing, DGSEM of degrees $k = 2, 3, 4$ (full-state $L^2$ error and EOC).}
   \label{tab:euler2d-curved}
   \begin{tabular}{cccccccc}
     \toprule
     $h$ & $N_e$ & \multicolumn{2}{c}{$k=2$} & \multicolumn{2}{c}{$k=3$} & \multicolumn{2}{c}{$k=4$} \\
      &  & $L^2$ & EOC & $L^2$ & EOC & $L^2$ & EOC \\
     \midrule
-    5.000e-01 & 4 & 2.603e-02 & --- & 3.187e-03 & --- & 1.257e-03 & --- \\
-    2.500e-01 & 8 & 4.314e-03 & 2.59 & 3.990e-04 & 3.00 & 7.110e-05 & 4.14 \\
-    1.250e-01 & 16 & 4.755e-04 & 3.18 & 4.111e-05 & 3.28 & 1.425e-06 & 5.64 \\
+    5.000e-01 & 4 & 1.244e-01 & --- & 1.024e-02 & --- & 6.462e-03 & --- \\
+    2.500e-01 & 8 & 1.347e-02 & 3.21 & 1.192e-03 & 3.10 & 2.589e-04 & 4.64 \\
+    1.250e-01 & 16 & 1.311e-03 & 3.36 & 1.226e-04 & 3.28 & 3.663e-06 & 6.14 \\
+    6.250e-02 & 32 & 1.800e-04 & 2.86 & 1.567e-05 & 2.97 & 1.290e-07 & 4.83 \\
     \bottomrule
   \end{tabular}
 \end{table}
